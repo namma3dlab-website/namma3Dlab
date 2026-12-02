@@ -6,20 +6,50 @@ import {
   verifyPasscode,
 } from '@/lib/auth';
 
+async function verifyFirebaseIdToken(idToken: string): Promise<{ ok: boolean; email?: string }> {
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!apiKey || !idToken) return { ok: false };
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) return { ok: false };
+    const data = await res.json();
+    const user = data?.users?.[0];
+    if (!user?.localId) return { ok: false };
+    return { ok: true, email: user.email ? String(user.email).toLowerCase() : undefined };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  const idToken = typeof body?.idToken === 'string' ? body.idToken : '';
   const passcode = typeof body?.passcode === 'string' ? body.passcode : '';
 
-  const check = verifyPasscode(passcode);
-  if (!check.configured) {
-    return NextResponse.json(
-      { error: 'POS_PASSCODE is not configured on the server.' },
-      { status: 503 }
-    );
-  }
-
-  if (!check.ok) {
-    return NextResponse.json({ error: 'Invalid POS passcode.' }, { status: 401 });
+  if (idToken) {
+    const verified = await verifyFirebaseIdToken(idToken);
+    if (!verified.ok) {
+      return NextResponse.json({ error: 'Invalid Firebase session.' }, { status: 401 });
+    }
+  } else {
+    const check = verifyPasscode(passcode);
+    if (!check.configured) {
+      return NextResponse.json(
+        { error: 'Please sign in with your staff email and password.' },
+        { status: 401 }
+      );
+    }
+    if (!check.ok) {
+      return NextResponse.json({ error: 'Invalid POS credentials.' }, { status: 401 });
+    }
   }
 
   const token = await createSessionToken();

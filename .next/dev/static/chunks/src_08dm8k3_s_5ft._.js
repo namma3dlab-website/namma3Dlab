@@ -9,7 +9,6 @@ __turbopack_context__.s([
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/jsx-dev-runtime.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/index.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/client/app-dir/link.js [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$data$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/data.ts [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/context/CartContext.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$star$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Star$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/star.mjs [app-client] (ecmascript) <export default as Star>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$shopping$2d$bag$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ShoppingBag$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs [app-client] (ecmascript) <export default as ShoppingBag>");
@@ -29,13 +28,12 @@ var _s = __turbopack_context__.k.signature();
 ;
 ;
 ;
-;
 function FeaturedProducts() {
     _s();
     const { addToCart } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCart"])();
     const [addedId, setAddedId] = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"].useState(null);
     // Take top 4 featured products
-    const featured = __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$data$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["CATALOG_PRODUCTS"].slice(0, 4);
+    const featured = CATALOG_PRODUCTS.slice(0, 4);
     const getProductIcon = (iconName)=>{
         switch(iconName){
             case 'Feather':
@@ -43,7 +41,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 31,
+                    lineNumber: 32,
                     columnNumber: 30
                 }, this);
             case 'Sun':
@@ -51,7 +49,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 32,
+                    lineNumber: 33,
                     columnNumber: 26
                 }, this);
             case 'Lamp':
@@ -59,7 +57,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 33,
+                    lineNumber: 34,
                     columnNumber: 27
                 }, this);
             case 'Key':
@@ -67,7 +65,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 34,
+                    lineNumber: 35,
                     columnNumber: 26
                 }, this);
             case 'Headphones':
@@ -75,7 +73,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 35,
+                    lineNumber: 36,
                     columnNumber: 33
                 }, this);
             case 'Moon':
@@ -83,7 +81,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 36,
+                    lineNumber: 37,
                     columnNumber: 27
                 }, this);
             case 'Grid':
@@ -91,7 +89,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 37,
+                    lineNumber: 38,
                     columnNumber: 27
                 }, this);
             default:
@@ -99,7 +97,7 @@ function FeaturedProducts() {
                     size: 32
                 }, void 0, false, {
                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                    lineNumber: 38,
+                    lineNumber: 39,
                     columnNumber: 23
                 }, this);
         }
@@ -147,7 +145,7 @@ function FeaturedProducts() {
                                 children: "Handcrafted • Bangalore Studio"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                lineNumber: 67,
+                                lineNumber: 68,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -159,13 +157,13 @@ function FeaturedProducts() {
                                 children: "Featured 3D Printed Creations"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                lineNumber: 68,
+                                lineNumber: 69,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                        lineNumber: 66,
+                        lineNumber: 67,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -180,13 +178,13 @@ function FeaturedProducts() {
                         children: "View Full Catalogue →"
                     }, void 0, false, {
                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                        lineNumber: 70,
+                        lineNumber: 71,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                lineNumber: 65,
+                lineNumber: 66,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -234,7 +232,7 @@ function FeaturedProducts() {
                                         }
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                        lineNumber: 109,
+                                        lineNumber: 110,
                                         columnNumber: 19
                                     }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                         style: {
@@ -249,7 +247,7 @@ function FeaturedProducts() {
                                         children: getProductIcon(product.iconName)
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                        lineNumber: 116,
+                                        lineNumber: 117,
                                         columnNumber: 19
                                     }, this),
                                     product.badge && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -270,13 +268,13 @@ function FeaturedProducts() {
                                         children: product.badge
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                        lineNumber: 122,
+                                        lineNumber: 123,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                lineNumber: 94,
+                                lineNumber: 95,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -309,7 +307,7 @@ function FeaturedProducts() {
                                                         children: product.category
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 147,
+                                                        lineNumber: 148,
                                                         columnNumber: 21
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -325,7 +323,7 @@ function FeaturedProducts() {
                                                                 color: "#F59E0B"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                                lineNumber: 151,
+                                                                lineNumber: 152,
                                                                 columnNumber: 23
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -337,19 +335,19 @@ function FeaturedProducts() {
                                                                 children: product.rating || 4.9
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                                lineNumber: 152,
+                                                                lineNumber: 153,
                                                                 columnNumber: 23
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 150,
+                                                        lineNumber: 151,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                lineNumber: 146,
+                                                lineNumber: 147,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -366,7 +364,7 @@ function FeaturedProducts() {
                                                 children: product.name
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                lineNumber: 156,
+                                                lineNumber: 157,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -383,13 +381,13 @@ function FeaturedProducts() {
                                                 children: product.description
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                lineNumber: 171,
+                                                lineNumber: 172,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                        lineNumber: 145,
+                                        lineNumber: 146,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -414,7 +412,7 @@ function FeaturedProducts() {
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 178,
+                                                        lineNumber: 179,
                                                         columnNumber: 21
                                                     }, this),
                                                     product.originalPrice && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -429,13 +427,13 @@ function FeaturedProducts() {
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 180,
+                                                        lineNumber: 181,
                                                         columnNumber: 23
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                lineNumber: 177,
+                                                lineNumber: 178,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -457,7 +455,7 @@ function FeaturedProducts() {
                                                         children: "Details"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 187,
+                                                        lineNumber: 188,
                                                         columnNumber: 21
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -479,14 +477,14 @@ function FeaturedProducts() {
                                                                     size: 14
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                                    lineNumber: 202,
+                                                                    lineNumber: 203,
                                                                     columnNumber: 27
                                                                 }, this),
                                                                 " Added!"
                                                             ]
                                                         }, void 0, true, {
                                                             fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                            lineNumber: 201,
+                                                            lineNumber: 202,
                                                             columnNumber: 25
                                                         }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                                                             children: [
@@ -494,55 +492,55 @@ function FeaturedProducts() {
                                                                     size: 14
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                                    lineNumber: 206,
+                                                                    lineNumber: 207,
                                                                     columnNumber: 27
                                                                 }, this),
                                                                 " Add to Cart"
                                                             ]
                                                         }, void 0, true, {
                                                             fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                            lineNumber: 205,
+                                                            lineNumber: 206,
                                                             columnNumber: 25
                                                         }, this)
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                        lineNumber: 194,
+                                                        lineNumber: 195,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                                lineNumber: 186,
+                                                lineNumber: 187,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                        lineNumber: 176,
+                                        lineNumber: 177,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                                lineNumber: 144,
+                                lineNumber: 145,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, product.id, true, {
                         fileName: "[project]/src/components/FeaturedProducts.tsx",
-                        lineNumber: 80,
+                        lineNumber: 81,
                         columnNumber: 13
                     }, this);
                 })
             }, void 0, false, {
                 fileName: "[project]/src/components/FeaturedProducts.tsx",
-                lineNumber: 75,
+                lineNumber: 76,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/src/components/FeaturedProducts.tsx",
-        lineNumber: 64,
+        lineNumber: 65,
         columnNumber: 5
     }, this);
 }

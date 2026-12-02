@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CATALOG_PRODUCTS, Product } from '@/lib/data';
+import { Product } from '@/lib/data';
+import { useFirestoreProducts } from '@/lib/useFirestoreProducts';
 import { ShoppingBag, Sparkles, Feather, Sun, Lamp, Key, Headphones, Moon, Grid } from 'lucide-react';
 
 interface CatalogSectionProps {
@@ -10,10 +11,11 @@ interface CatalogSectionProps {
 
 export function CatalogSection({ onAddToCart }: CatalogSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const liveProducts = useFirestoreProducts();
 
   const filteredProducts = selectedCategory === 'all'
-    ? CATALOG_PRODUCTS
-    : CATALOG_PRODUCTS.filter(p => p.category === selectedCategory);
+    ? liveProducts
+    : liveProducts.filter(p => p.category === selectedCategory);
 
   const getProductIcon = (iconName: string) => {
     switch (iconName) {

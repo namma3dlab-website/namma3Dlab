@@ -15,12 +15,13 @@ service cloud.firestore {
     //   - stockQuantity: int (required, >= 0, <= 1000000)
     //   - inStock: bool (required)
     //   - id, slug, material, dimensions, leadTime, description,
-    //     colorGradient, iconName, imageUrl, badge: optional strings (bounded)
+    //     colorGradient, iconName, badge: optional strings (bounded)
+    //   - imageUrl: optional string (0..500000 chars, URL or compressed WebP data URL)
     //   - originalPrice, rating: optional numbers (bounded)
-    //   - reviewsCount: optional int (bounded)
+    //   - reviewsCount, salesCount: optional ints (bounded)
     //   - colors, features: optional lists (size <= 30)
     //   - specs: optional map (size <= 30)
-    //   - createdAt, updatedAt: optional timestamp or string (<= 64 chars)
+    //   - createdAt (immutable once set), updatedAt: optional timestamp or string (<= 64 chars)
     //
     // Collection: orders/{orderId}
     // Fields:
@@ -35,19 +36,20 @@ service cloud.firestore {
     //   - paymentMethod: string (required, 'UPI' | 'Card' | 'COD')
     //   - orderStatus: string (required; 'Pending' on create)
     //   - paymentStatus: string (required; 'Pending Verification' | 'COD Pending' on create)
-    //   - customerEmail, city, state, notes, upiTransactionId,
-    //     assignedPrinterId: optional strings (bounded)
+    //   - id, customerEmail (0..254), city, state, notes, upiTransactionId,
+    //     assignedPrinterId, printAssignedTo, trackingNumber: optional strings (bounded)
     //   - gstAmount, discount: optional numbers (>= 0)
-    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //   - date, createdAt (immutable once set), updatedAt: optional timestamp or string
     //
     // Collection: pos_transactions/{txId}
     // Fields:
     //   - totalAmount: number (required, > 0)
     //   - paymentMethod: string (required, 'UPI' | 'CASH')
     //   - items: list (required, 1..100 items)
-    //   - subtotal, discount, gstAmount: optional numbers (>= 0)
-    //   - customerName, customerPhone, cashierId, cashierName, notes,
-    //     status: optional strings (bounded)
+    //   - orderNumber: optional int (>= 1)
+    //   - subtotal, discount, gstAmount, cashTendered, changeDue: optional numbers (>= 0)
+    //   - id, timestamp, customerName, customerPhone, stallName, cashierId,
+    //     cashierName, notes, status: optional strings (bounded)
     //   - createdAt (immutable once set), updatedAt: optional timestamp or string
     //
     // Collection: custom_enquiries/{enquiryId}
@@ -56,11 +58,14 @@ service cloud.firestore {
     //   - customerPhone: string (required, 10..20 chars)
     //   - quantity: int (required, 1..10000)
     //   - status: string (required; 'New Quote' on create)
-    //   - customerEmail, companyName, material, technology, color, infill,
-    //     layerHeight, dimensions, fileName, fileUrl, notes, description:
-    //     optional strings (bounded)
-    //   - estimatedPrice, quotedPrice: optional numbers (>= 0)
-    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //   - id, customerEmail (0..254), companyName, productReference, material,
+    //     materialRequested, technology, color, infill, layerHeight, dimensions,
+    //     fileName, fileUrl, fileAttachmentName, notes, description,
+    //     projectDetails: optional strings (bounded)
+    //   - fileSize: optional number (>= 0) or string (<= 60 chars)
+    //   - estimatedGrams, estimatedPrice, quotedPrice: optional numbers (>= 0)
+    //   - googleSheetsSynced: optional bool
+    //   - date, createdAt (immutable once set), updatedAt: optional timestamp or string
     //
     // Collection: printers/{printerId}
     // Fields:
@@ -71,7 +76,7 @@ service cloud.firestore {
     //   - createdAt (immutable once set), updatedAt: optional timestamp or string
     //
     // Collection: settings/{docId}
-    //   - docId == 'store': public read (UPI ID, delivery fee, GST config; no secrets)
+    //   - docId == 'store': public read (nested payment/tax/shipping config or flat store config; no secrets)
     //   - other docIds: admin-only read/write
     //
     // ===============================================================
@@ -122,6 +127,18 @@ service cloud.firestore {
       );
     }
 
+    function isValidOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || (
+        data[field] is int &&
+        data[field] >= minVal &&
+        data[field] <= maxVal
+      );
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
     function isValidOptionalTimestampOrString(data, field) {
       return !(field in data) ||
              data[field] is timestamp ||
@@ -143,7 +160,7 @@ service cloud.firestore {
           'id', 'slug', 'name', 'category', 'price', 'originalPrice',
           'stockQuantity', 'inStock', 'material', 'dimensions', 'leadTime',
           'description', 'colorGradient', 'iconName', 'imageUrl', 'colors',
-          'badge', 'rating', 'reviewsCount', 'features', 'specs',
+          'badge', 'rating', 'reviewsCount', 'salesCount', 'features', 'specs',
           'createdAt', 'updatedAt'
         ]) &&
         isValidString(data.name, 1, 160) &&
@@ -160,11 +177,12 @@ service cloud.firestore {
         isValidOptionalString(data, 'description', 0, 5000) &&
         isValidOptionalString(data, 'colorGradient', 0, 200) &&
         isValidOptionalString(data, 'iconName', 0, 60) &&
-        isValidOptionalString(data, 'imageUrl', 0, 500) &&
+        isValidOptionalString(data, 'imageUrl', 0, 500000) &&
         (!( 'colors' in data ) || (data.colors is list && data.colors.size() <= 30)) &&
         isValidOptionalString(data, 'badge', 0, 60) &&
         isValidOptionalNumber(data, 'rating', 0, 5) &&
-        (!( 'reviewsCount' in data ) || (data.reviewsCount is int && data.reviewsCount >= 0 && data.reviewsCount <= 1000000)) &&
+        isValidOptionalInt(data, 'reviewsCount', 0, 1000000) &&
+        isValidOptionalInt(data, 'salesCount', 0, 10000000) &&
         (!( 'features' in data ) || (data.features is list && data.features.size() <= 30)) &&
         (!( 'specs' in data ) || (data.specs is map && data.specs.keys().size() <= 30)) &&
         isValidOptionalTimestampOrString(data, 'createdAt') &&
@@ -183,15 +201,18 @@ service cloud.firestore {
           'paymentMethod', 'orderStatus', 'paymentStatus'
         ]) &&
         hasOnlyAllowedFields([
-          'customerName', 'customerPhone', 'customerEmail', 'shippingAddress',
-          'city', 'state', 'pincode', 'notes', 'items', 'subtotal',
-          'deliveryFee', 'gstAmount', 'discount', 'grandTotal',
+          'id', 'date', 'customerName', 'customerPhone', 'customerEmail',
+          'shippingAddress', 'city', 'state', 'pincode', 'notes', 'items',
+          'subtotal', 'deliveryFee', 'gstAmount', 'discount', 'grandTotal',
           'paymentMethod', 'upiTransactionId', 'orderStatus', 'paymentStatus',
-          'assignedPrinterId', 'createdAt', 'updatedAt'
+          'assignedPrinterId', 'printAssignedTo', 'trackingNumber',
+          'createdAt', 'updatedAt'
         ]) &&
+        isValidOptionalString(data, 'id', 0, 120) &&
+        isValidOptionalTimestampOrString(data, 'date') &&
         isValidString(data.customerName, 1, 120) &&
         isValidString(data.customerPhone, 10, 20) &&
-        isValidOptionalString(data, 'customerEmail', 3, 160) &&
+        isValidOptionalString(data, 'customerEmail', 0, 254) &&
         isValidString(data.shippingAddress, 5, 500) &&
         isValidOptionalString(data, 'city', 0, 100) &&
         isValidOptionalString(data, 'state', 0, 100) &&
@@ -206,6 +227,8 @@ service cloud.firestore {
         data.paymentMethod in ['UPI', 'Card', 'COD'] &&
         isValidOptionalString(data, 'upiTransactionId', 0, 120) &&
         isValidOptionalString(data, 'assignedPrinterId', 0, 100) &&
+        isValidOptionalString(data, 'printAssignedTo', 0, 120) &&
+        isValidOptionalString(data, 'trackingNumber', 0, 120) &&
         isValidOptionalTimestampOrString(data, 'createdAt') &&
         isValidOptionalTimestampOrString(data, 'updatedAt');
     }
@@ -220,8 +243,9 @@ service cloud.firestore {
       return isValidOrderBase(data) &&
         isCreatedAtImmutable() &&
         data.orderStatus in [
-          'Pending', 'Confirmed', 'Slicing', 'Printing',
-          'Post-Processing', 'Ready', 'Shipped', 'Delivered', 'Cancelled'
+          'Pending', 'Confirmed', 'Slicing', 'In Print Queue', 'Printing',
+          'Quality Inspected', 'Post-Processing', 'Ready', 'Dispatched',
+          'Shipped', 'Delivered', 'Cancelled'
         ] &&
         data.paymentStatus in [
           'Pending Verification', 'COD Pending', 'Paid', 'Failed', 'Refunded'
@@ -231,18 +255,25 @@ service cloud.firestore {
     function isValidPosTransaction(data) {
       return hasRequiredFields(['totalAmount', 'paymentMethod', 'items']) &&
         hasOnlyAllowedFields([
-          'totalAmount', 'subtotal', 'discount', 'gstAmount', 'paymentMethod',
-          'items', 'customerName', 'customerPhone', 'cashierId', 'cashierName',
-          'notes', 'status', 'createdAt', 'updatedAt'
+          'id', 'orderNumber', 'timestamp', 'totalAmount', 'subtotal',
+          'discount', 'gstAmount', 'paymentMethod', 'cashTendered', 'changeDue',
+          'items', 'customerName', 'customerPhone', 'stallName', 'cashierId',
+          'cashierName', 'notes', 'status', 'createdAt', 'updatedAt'
         ]) &&
+        isValidOptionalString(data, 'id', 0, 120) &&
+        isValidOptionalInt(data, 'orderNumber', 1, 1000000000) &&
+        isValidOptionalString(data, 'timestamp', 0, 120) &&
         data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 10000000 &&
         isValidOptionalNumber(data, 'subtotal', 0, 10000000) &&
         isValidOptionalNumber(data, 'discount', 0, 10000000) &&
         isValidOptionalNumber(data, 'gstAmount', 0, 10000000) &&
         data.paymentMethod in ['UPI', 'CASH'] &&
+        isValidOptionalNumber(data, 'cashTendered', 0, 10000000) &&
+        isValidOptionalNumber(data, 'changeDue', 0, 10000000) &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
         isValidOptionalString(data, 'customerName', 0, 120) &&
         isValidOptionalString(data, 'customerPhone', 0, 20) &&
+        isValidOptionalString(data, 'stallName', 0, 120) &&
         isValidOptionalString(data, 'cashierId', 0, 128) &&
         isValidOptionalString(data, 'cashierName', 0, 120) &&
         isValidOptionalString(data, 'notes', 0, 500) &&
@@ -254,17 +285,23 @@ service cloud.firestore {
     function isValidCustomEnquiryBase(data) {
       return hasRequiredFields(['customerName', 'customerPhone', 'quantity', 'status']) &&
         hasOnlyAllowedFields([
-          'customerName', 'customerPhone', 'customerEmail', 'companyName',
-          'material', 'technology', 'color', 'infill', 'layerHeight',
-          'quantity', 'dimensions', 'fileName', 'fileUrl', 'notes',
-          'description', 'estimatedPrice', 'quotedPrice', 'status',
+          'id', 'date', 'customerName', 'customerPhone', 'customerEmail',
+          'companyName', 'productReference', 'material', 'materialRequested',
+          'technology', 'color', 'infill', 'layerHeight', 'quantity',
+          'dimensions', 'fileName', 'fileUrl', 'fileAttachmentName', 'fileSize',
+          'estimatedGrams', 'notes', 'description', 'projectDetails',
+          'estimatedPrice', 'quotedPrice', 'status', 'googleSheetsSynced',
           'createdAt', 'updatedAt'
         ]) &&
+        isValidOptionalString(data, 'id', 0, 120) &&
+        isValidOptionalTimestampOrString(data, 'date') &&
         isValidString(data.customerName, 1, 120) &&
         isValidString(data.customerPhone, 10, 20) &&
-        isValidOptionalString(data, 'customerEmail', 3, 160) &&
+        isValidOptionalString(data, 'customerEmail', 0, 254) &&
         isValidOptionalString(data, 'companyName', 0, 120) &&
+        isValidOptionalString(data, 'productReference', 0, 200) &&
         isValidOptionalString(data, 'material', 0, 100) &&
+        isValidOptionalString(data, 'materialRequested', 0, 100) &&
         isValidOptionalString(data, 'technology', 0, 60) &&
         isValidOptionalString(data, 'color', 0, 60) &&
         isValidOptionalString(data, 'infill', 0, 40) &&
@@ -273,10 +310,15 @@ service cloud.firestore {
         isValidOptionalString(data, 'dimensions', 0, 120) &&
         isValidOptionalString(data, 'fileName', 0, 255) &&
         isValidOptionalString(data, 'fileUrl', 0, 500) &&
+        isValidOptionalString(data, 'fileAttachmentName', 0, 255) &&
+        (!( 'fileSize' in data ) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 1000000000) || isValidString(data.fileSize, 0, 60)) &&
+        isValidOptionalNumber(data, 'estimatedGrams', 0, 1000000) &&
         isValidOptionalString(data, 'notes', 0, 2000) &&
         isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalString(data, 'projectDetails', 0, 5000) &&
         isValidOptionalNumber(data, 'estimatedPrice', 0, 10000000) &&
         isValidOptionalNumber(data, 'quotedPrice', 0, 10000000) &&
+        isValidOptionalBool(data, 'googleSheetsSynced') &&
         isValidOptionalTimestampOrString(data, 'createdAt') &&
         isValidOptionalTimestampOrString(data, 'updatedAt');
     }
@@ -290,8 +332,9 @@ service cloud.firestore {
       return isValidCustomEnquiryBase(data) &&
         isCreatedAtImmutable() &&
         data.status in [
-          'New Quote', 'Reviewing', 'Quoted', 'Approved',
-          'In Production', 'Completed', 'Rejected', 'Archived'
+          'New Quote', 'CAD Reviewing', 'Reviewing', 'Quote Sent', 'Quoted',
+          'Approved', 'Printing', 'In Production', 'Completed', 'Rejected',
+          'Archived'
         ];
     }
 
@@ -317,7 +360,21 @@ service cloud.firestore {
         isValidOptionalTimestampOrString(data, 'updatedAt');
     }
 
-    function isValidStoreSettings(data) {
+    function isValidStoreSettingsNested(data) {
+      return hasOnlyAllowedFields([
+          'razorpay', 'cashfree', 'upiDirect', 'cod', 'taxation', 'shipping', 'updatedAt'
+        ]) &&
+        data.keys().size() <= 20 &&
+        (!('razorpay' in data) || (data.razorpay is map && data.razorpay.keys().size() <= 20 && !('keySecret' in data.razorpay))) &&
+        (!('cashfree' in data) || (data.cashfree is map && data.cashfree.keys().size() <= 20 && !('secretKey' in data.cashfree))) &&
+        (!('upiDirect' in data) || (data.upiDirect is map && data.upiDirect.keys().size() <= 20)) &&
+        (!('cod' in data) || (data.cod is map && data.cod.keys().size() <= 20)) &&
+        (!('taxation' in data) || (data.taxation is map && data.taxation.keys().size() <= 20)) &&
+        (!('shipping' in data) || (data.shipping is map && data.shipping.keys().size() <= 20)) &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidStoreSettingsFlat(data) {
       return hasOnlyAllowedFields([
           'upiId', 'upiName', 'deliveryFee', 'freeDeliveryThreshold',
           'gstRate', 'storePhone', 'storeEmail', 'storeAddress', 'updatedAt'
@@ -331,6 +388,10 @@ service cloud.firestore {
         isValidOptionalString(data, 'storeEmail', 0, 160) &&
         isValidOptionalString(data, 'storeAddress', 0, 500) &&
         isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidStoreSettings(data) {
+      return isValidStoreSettingsNested(data) || isValidStoreSettingsFlat(data);
     }
 
     function isValidSetting(docId, data) {

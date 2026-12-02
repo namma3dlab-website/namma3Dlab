@@ -109,9 +109,24 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
           .filter((p) => p.price > 0);
         if (mapped.length > 0) setProducts(mapped);
       },
-      () => null
+      (err) => console.warn('[POS_PRODUCTS_SYNC_ERROR]', err.message)
     );
-    return () => unsub();
+
+    const unsubTx = onSnapshot(
+      collection(db, 'pos_transactions'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as POSTransaction)
+          .sort((a, b) => (b.orderNumber || 0) - (a.orderNumber || 0));
+        setTransactions(list);
+      },
+      (err) => console.warn('[POS_TX_SYNC_ERROR]', err.message)
+    );
+
+    return () => {
+      unsub();
+      unsubTx();
+    };
   }, []);
 
   // LocalStorage sync
@@ -226,14 +241,14 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
       setDoc(doc(firestore, 'pos_transactions', txDocId), {
         ...newTx,
         createdAt: new Date().toISOString(),
-      }).catch(() => null);
+      }).catch((err) => console.warn('[POS_TX_WRITE_ERROR]', err.message));
 
       soldUpdates.forEach(({ id: prodId, nextQty }) => {
         updateDoc(doc(firestore, 'products', prodId), {
           stockQuantity: nextQty,
           inStock: nextQty > 0,
           updatedAt: new Date().toISOString(),
-        }).catch(() => null);
+        }).catch((err) => console.warn('[POS_STOCK_WRITE_ERROR]', err.message));
       });
     }
 

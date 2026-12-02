@@ -3,11 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, ShoppingBag, Sparkles, Star, Zap, Truck, ShieldCheck } from 'lucide-react';
-import { CATALOG_PRODUCTS } from '@/lib/data';
+import { useFirestoreProducts } from '@/lib/useFirestoreProducts';
 
 export function HeroSection() {
-  const featuredProduct = CATALOG_PRODUCTS[0]; // Geometric Spiral Fluted Vase
-  const secondProduct = CATALOG_PRODUCTS[2]; // Voronoi Ambient Lamp
+  const liveProducts = useFirestoreProducts();
+  const featuredProduct = liveProducts[0]; // Geometric Spiral Fluted Vase
+  const secondProduct = liveProducts[2] || liveProducts[1] || liveProducts[0]; // Voronoi Ambient Lamp
 
   const categories = [
     { label: 'All Store', href: '/shop', icon: '🛍️' },

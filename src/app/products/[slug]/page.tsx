@@ -1,8 +1,7 @@
 import React from 'react';
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { CATALOG_PRODUCTS, getProductBySlug } from '@/lib/data';
-import { ProductDetailClient } from '@/components/ProductDetailClient';
+import { ProductDetailLoader } from '@/components/ProductDetailLoader';
 import { Footer } from '@/components/Footer';
 
 interface ProductPageProps {
@@ -21,7 +20,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   if (!product) {
     return {
-      title: 'Product Not Found | Namma 3D Lab',
+      title: 'Product Details | Namma 3D Lab',
     };
   }
 
@@ -37,20 +36,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
-
-  if (!product) {
-    notFound();
-  }
-
-  // Get related products from the same or other categories
-  const relatedProducts = CATALOG_PRODUCTS
-    .filter(p => p.id !== product.id)
-    .slice(0, 3);
 
   return (
     <main style={{ background: 'var(--paper)', minHeight: '100vh', paddingTop: '28px' }}>
-      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
+      <ProductDetailLoader slug={slug} />
       <Footer />
     </main>
   );

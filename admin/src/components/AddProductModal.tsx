@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Plus, Sparkles, Image as ImageIcon, Check } from 'lucide-react';
+import { X, Plus, Upload, Check, Save } from 'lucide-react';
 import { useAdminData } from '@/context/AdminDataContext';
 import { AdminProduct } from '@/lib/adminData';
+import { uploadProductImage } from '@/lib/imageUpload';
 
 interface AddProductModalProps {
   onClose: () => void;
+  productToEdit?: AdminProduct;
 }
 
 const PRESET_IMAGES = [
@@ -19,27 +21,47 @@ const PRESET_IMAGES = [
   { label: 'Bespoke Keychains', url: '/images/products/bespoke_keychains.jpg' }
 ];
 
-export function AddProductModal({ onClose }: AddProductModalProps) {
-  const { addProduct } = useAdminData();
+export function AddProductModal({ onClose, productToEdit }: AddProductModalProps) {
+  const { addProduct, updateProduct } = useAdminData();
+  const isEditing = Boolean(productToEdit);
 
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<AdminProduct['category']>('decor');
-  const [price, setPrice] = useState<number>(499);
-  const [originalPrice, setOriginalPrice] = useState<number>(699);
-  const [material, setMaterial] = useState('PLA+ Matte Reinforced');
-  const [dimensions, setDimensions] = useState('160 × 80 × 80 mm');
-  const [leadTime, setLeadTime] = useState('24 Hours');
-  const [stockQuantity, setStockQuantity] = useState<number>(30);
-  const [badge, setBadge] = useState('New Release');
-  const [colorsInput, setColorsInput] = useState('Silk Gold, Matte White, Obsidian Black');
-  const [description, setDescription] = useState('');
-  const [imageUrl, setImageUrl] = useState('/images/products/spiral_fluted_vase.jpg');
+  const [name, setName] = useState(productToEdit?.name || '');
+  const [category, setCategory] = useState<AdminProduct['category']>(productToEdit?.category || 'decor');
+  const [price, setPrice] = useState<number>(productToEdit?.price ?? 499);
+  const [originalPrice, setOriginalPrice] = useState<number>(productToEdit?.originalPrice ?? 699);
+  const [material, setMaterial] = useState(productToEdit?.material || 'PLA+ Matte Reinforced');
+  const [dimensions, setDimensions] = useState(productToEdit?.dimensions || '160 × 80 × 80 mm');
+  const [leadTime, setLeadTime] = useState(productToEdit?.leadTime || '24 Hours');
+  const [stockQuantity, setStockQuantity] = useState<number>(productToEdit?.stockQuantity ?? 30);
+  const [badge, setBadge] = useState(productToEdit?.badge || '');
+  const [colorsInput, setColorsInput] = useState(
+    productToEdit?.colors?.join(', ') || 'Silk Gold, Matte White, Obsidian Black'
+  );
+  const [description, setDescription] = useState(productToEdit?.description || '');
+  const [imageUrl, setImageUrl] = useState(productToEdit?.imageUrl || '/images/products/spiral_fluted_vase.jpg');
+  const [isUploadingImg, setIsUploadingImg] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingImg(true);
+    setUploadError(null);
+    try {
+      const url = await uploadProductImage(file);
+      setImageUrl(url);
+    } catch (err: unknown) {
+      setUploadError(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setIsUploadingImg(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const slug = name
+    const slug = productToEdit?.slug || name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
@@ -49,26 +71,44 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
       .map(c => c.trim())
       .filter(Boolean);
 
-    addProduct({
-      slug,
-      name,
-      category,
-      price: Number(price),
-      originalPrice: Number(originalPrice) || undefined,
-      material,
-      dimensions,
-      leadTime,
-      description: description || `Precision additive manufactured ${name} engineered with industrial accuracy.`,
-      colorGradient: 'linear-gradient(135deg, #0A0D14, #1E293B)',
-      iconName: 'Sparkles',
-      imageUrl,
-      colors: colors.length > 0 ? colors : ['Standard'],
-      inStock: true,
-      badge,
-      rating: 5.0,
-      reviewsCount: 1,
-      stockQuantity: Number(stockQuantity)
-    });
+    if (productToEdit) {
+      updateProduct(productToEdit.id, {
+        name: name.trim(),
+        category,
+        price: Number(price),
+        originalPrice: Number(originalPrice) || undefined,
+        material,
+        dimensions,
+        leadTime,
+        description: description || productToEdit.description,
+        imageUrl,
+        colors: colors.length > 0 ? colors : ['Standard'],
+        badge: badge || undefined,
+        stockQuantity: Number(stockQuantity),
+        inStock: Number(stockQuantity) > 0,
+      });
+    } else {
+      addProduct({
+        slug,
+        name: name.trim(),
+        category,
+        price: Number(price),
+        originalPrice: Number(originalPrice) || undefined,
+        material,
+        dimensions,
+        leadTime,
+        description: description || `Precision additive manufactured ${name} engineered with industrial accuracy.`,
+        colorGradient: 'linear-gradient(135deg, #0A0D14, #1E293B)',
+        iconName: 'Sparkles',
+        imageUrl,
+        colors: colors.length > 0 ? colors : ['Standard'],
+        inStock: Number(stockQuantity) > 0,
+        badge: badge || undefined,
+        rating: 5.0,
+        reviewsCount: 0,
+        stockQuantity: Number(stockQuantity)
+      });
+    }
 
     onClose();
   };
@@ -232,9 +272,44 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
               </div>
             </div>
 
-            {/* Right: Image Selection & Card Preview */}
+            {/* Right: Image Upload, Selection & Card Preview */}
             <div>
-              <label className="form-label">Select Product Photography</label>
+              <label className="form-label">Upload New Image to Database</label>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1.5px dashed var(--lime-dark)',
+                  background: '#F7FEE7',
+                  color: '#3F6212',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  marginBottom: '12px'
+                }}
+              >
+                <Upload size={15} />
+                <span>{isUploadingImg ? 'Compressing & Uploading...' : 'Upload Photo from Device'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={isUploadingImg}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              {uploadError && (
+                <div style={{ fontSize: '11.5px', color: '#DC2626', marginBottom: '10px' }}>
+                  {uploadError}
+                </div>
+              )}
+
+              <label className="form-label">Or Select Existing Image</label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '16px' }}>
                 {PRESET_IMAGES.map((img, idx) => (
                   <button
@@ -294,8 +369,9 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
             <button type="button" onClick={onClose} className="btn btn-light">
               Cancel
             </button>
-            <button type="submit" className="btn btn-lime">
-              <Plus size={16} /> Publish Product to Catalog
+            <button type="submit" disabled={isUploadingImg} className="btn btn-lime">
+              {isEditing ? <Save size={16} /> : <Plus size={16} />}
+              {isEditing ? 'Save Changes to Database' : 'Publish Product to Catalog'}
             </button>
           </div>
         </form>

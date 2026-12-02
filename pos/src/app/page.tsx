@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import {
   ShoppingBag,
   Plus,
@@ -86,6 +88,7 @@ export default function POSTerminalPage() {
   };
 
   const handleLogout = async () => {
+    if (auth) await signOut(auth).catch(() => null);
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
     router.push('/login');
     router.refresh();

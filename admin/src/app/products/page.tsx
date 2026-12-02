@@ -21,6 +21,7 @@ import { AdminProduct } from '@/lib/adminData';
 export default function ProductsManagementPage() {
   const { products, toggleProductStock, deleteProduct, updateProduct } = useAdminData();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<AdminProduct | undefined>(undefined);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
@@ -247,6 +248,18 @@ export default function ProductsManagementPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setEditingProduct(product);
+                        setIsAddModalOpen(true);
+                      }}
+                      className="btn btn-light btn-sm"
+                      style={{ padding: '6px 10px' }}
+                      title="Edit Product & Image"
+                    >
+                      <Edit2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         if (confirm(`Are you sure you want to delete "${product.name}" from store catalog?`)) {
                           deleteProduct(product.id);
                         }
@@ -265,9 +278,15 @@ export default function ProductsManagementPage() {
         </table>
       </div>
 
-      {/* Add Product Modal */}
+      {/* Add / Edit Product Modal */}
       {isAddModalOpen && (
-        <AddProductModal onClose={() => setIsAddModalOpen(false)} />
+        <AddProductModal
+          productToEdit={editingProduct}
+          onClose={() => {
+            setIsAddModalOpen(false);
+            setEditingProduct(undefined);
+          }}
+        />
       )}
     </div>
   );

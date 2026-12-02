@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CATALOG_PRODUCTS, Product } from '@/lib/data';
+import { Product } from '@/lib/data';
+import { useFirestoreProducts } from '@/lib/useFirestoreProducts';
 import { useCart } from '@/context/CartContext';
 import {
   Star,
@@ -21,10 +22,11 @@ import {
 
 export function FeaturedProducts() {
   const { addToCart } = useCart();
+  const liveProducts = useFirestoreProducts();
   const [addedId, setAddedId] = React.useState<string | null>(null);
 
   // Take top 4 featured products
-  const featured = CATALOG_PRODUCTS.slice(0, 4);
+  const featured = liveProducts.slice(0, 4);
 
   const getProductIcon = (iconName: string) => {
     switch (iconName) {

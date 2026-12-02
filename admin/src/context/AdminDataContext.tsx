@@ -61,7 +61,12 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_orders');
       if (saved) {
-        try { return JSON.parse(saved); } catch { /* fallback */ }
+        try {
+          const parsed = JSON.parse(saved) as AdminOrder[];
+          // Purge legacy demo orders if present
+          const filtered = parsed.filter(o => !['ORD-N3D-948102', 'ORD-N3D-812049', 'ORD-N3D-761204', 'ORD-N3D-654921'].includes(o.id));
+          return filtered;
+        } catch { /* fallback */ }
       }
     }
     return INITIAL_ORDERS;
@@ -71,7 +76,11 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_enquiries');
       if (saved) {
-        try { return JSON.parse(saved); } catch { /* fallback */ }
+        try {
+          const parsed = JSON.parse(saved) as CustomEnquiry[];
+          const filtered = parsed.filter(e => !['ENQ-N3D-4019', 'ENQ-N3D-3982', 'ENQ-N3D-3940'].includes(e.id));
+          return filtered;
+        } catch { /* fallback */ }
       }
     }
     return INITIAL_ENQUIRIES;
@@ -96,7 +105,10 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_printers');
       if (saved) {
-        try { return JSON.parse(saved); } catch { /* fallback */ }
+        try {
+          const parsed = JSON.parse(saved) as PrinterMachine[];
+          return parsed.filter(p => !['p-01', 'p-02', 'p-03', 'p-04', 'p-05', 'p-06'].includes(p.id));
+        } catch { /* fallback */ }
       }
     }
     return INITIAL_PRINTERS;
@@ -107,17 +119,14 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (!db) return;
     const firestore = db;
 
-    // Seed initial products/printers/settings if Firestore products collection is empty
+    // Seed initial catalog products & store settings if Firestore products collection is empty
     getDocs(collection(firestore, 'products'))
       .then(async (snap) => {
         setFirestoreConnected(true);
         if (snap.empty) {
           const batch = writeBatch(firestore);
           INITIAL_PRODUCTS.forEach((p) => {
-            batch.set(doc(firestore, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
-          });
-          INITIAL_PRINTERS.forEach((pr) => {
-            batch.set(doc(firestore, 'printers', pr.id), pr);
+            batch.set(doc(firestore, 'products', p.id), { ...p, salesCount: 0, updatedAt: new Date().toISOString() });
           });
           batch.set(doc(firestore, 'settings', 'store'), INITIAL_PAYMENT_SETTINGS);
           await batch.commit().catch(() => null);
@@ -139,9 +148,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     const unsubOrders = onSnapshot(
       collection(firestore, 'orders'),
       (snap) => {
-        if (!snap.empty) {
-          setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminOrder, 'id'>) })));
-        }
+        setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminOrder, 'id'>) })));
       },
       () => null
     );
@@ -149,9 +156,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     const unsubEnquiries = onSnapshot(
       collection(firestore, 'custom_enquiries'),
       (snap) => {
-        if (!snap.empty) {
-          setEnquiries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomEnquiry, 'id'>) })));
-        }
+        setEnquiries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomEnquiry, 'id'>) })));
       },
       () => null
     );
@@ -159,9 +164,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     const unsubPrinters = onSnapshot(
       collection(firestore, 'printers'),
       (snap) => {
-        if (!snap.empty) {
-          setPrinters(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PrinterMachine, 'id'>) })));
-        }
+        setPrinters(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PrinterMachine, 'id'>) })));
       },
       () => null
     );
