@@ -108,16 +108,11 @@ export function PaymentSettingsPage() {
               </div>
 
               <div>
-                <label className="form-label">Key Secret</label>
-                <input
-                  type="password"
-                  value={form.razorpay.keySecret}
-                  onChange={e => setForm(prev => ({
-                    ...prev,
-                    razorpay: { ...prev.razorpay, keySecret: e.target.value }
-                  }))}
-                  style={{ width: '100%', fontFamily: 'monospace', fontSize: '12.5px' }}
-                />
+                <label className="form-label">Key Secret (Server-Managed)</label>
+                <div style={{ padding: '10px 12px', background: 'var(--surface-alt)', border: '1px solid var(--line)', borderRadius: '8px', fontSize: '12px', color: 'var(--slate-dark)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldCheck size={15} color="var(--green-ink)" />
+                  <span>Managed server-side via <code>RAZORPAY_KEY_SECRET</code> (never stored in browser).</span>
+                </div>
               </div>
 
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--slate-dark)', cursor: 'pointer' }}>

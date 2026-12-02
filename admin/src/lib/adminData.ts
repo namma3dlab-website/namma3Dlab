@@ -73,13 +73,11 @@ export interface PaymentGatewaySettings {
   razorpay: {
     enabled: boolean;
     keyId: string;
-    keySecret: string;
     testMode: boolean;
   };
   cashfree: {
     enabled: boolean;
     appId: string;
-    secretKey: string;
     testMode: boolean;
   };
   upiDirect: {
@@ -428,13 +426,11 @@ export const INITIAL_PAYMENT_SETTINGS: PaymentGatewaySettings = {
   razorpay: {
     enabled: true,
     keyId: 'rzp_live_9a8bc7d6e5f4g3',
-    keySecret: '••••••••••••••••••••••••',
     testMode: false
   },
   cashfree: {
     enabled: true,
     appId: 'CF_APP_99182371',
-    secretKey: '••••••••••••••••••••••••',
     testMode: false
   },
   upiDirect: {

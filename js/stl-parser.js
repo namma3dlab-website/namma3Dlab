@@ -27,7 +27,13 @@ export const MATERIAL_RATES = {
  * @param {ArrayBuffer} buffer
  * @returns {Promise<MeshAnalysisResult>}
  */
+export const MAX_MESH_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_TRIANGLES = 2000000;
+
 export async function parseSTL(buffer) {
+  if (buffer.byteLength > MAX_MESH_FILE_BYTES) {
+    throw new Error('STL file exceeds maximum allowed size of 50 MB.');
+  }
   const isBinary = isBinarySTL(buffer);
 
   if (isBinary) {
@@ -60,7 +66,16 @@ function isBinarySTL(buffer) {
  * Parses binary STL
  */
 function parseBinarySTL(dataView) {
+  if (dataView.byteLength < 84) {
+    throw new Error('Invalid binary STL file.');
+  }
   const numTriangles = dataView.getUint32(80, true);
+  if (numTriangles > MAX_TRIANGLES) {
+    throw new Error('STL triangle count exceeds maximum limit.');
+  }
+  if (dataView.byteLength < 84 + numTriangles * 50) {
+    throw new Error('Truncated or corrupted binary STL file.');
+  }
   let totalSignedVolume = 0;
 
   let minX = Infinity, maxX = -Infinity;

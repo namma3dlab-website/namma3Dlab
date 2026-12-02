@@ -6,6 +6,15 @@
 
 import { parseSTL, parseOBJ, calculatePrintCost } from './stl-parser.js';
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Global Cart State
 const Cart = {
   items: [],
@@ -683,11 +692,11 @@ function initCheckoutAndPaymentModals() {
       checkoutItemsContainer.innerHTML = Cart.items.map(item => `
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #E2E8F0; padding-bottom: 4px;">
           <div>
-            <strong>${item.name}</strong>
-            ${item.meta ? `<br><small style="color: var(--slate);">${item.meta}</small>` : ''}
-            <div style="font-size: 11px; color: var(--slate);">Qty: ${item.qty} &bull; ₹${item.price} each</div>
+            <strong>${escapeHtml(item.name)}</strong>
+            ${item.meta ? `<br><small style="color: var(--slate);">${escapeHtml(item.meta)}</small>` : ''}
+            <div style="font-size: 11px; color: var(--slate);">Qty: ${Number(item.qty) || 0} &bull; ₹${Number(item.price) || 0} each</div>
           </div>
-          <strong style="color: var(--navy);">₹${item.price * item.qty}</strong>
+          <strong style="color: var(--navy);">₹${(Number(item.price) || 0) * (Number(item.qty) || 0)}</strong>
         </div>
       `).join('');
     }
@@ -823,11 +832,11 @@ function initCheckoutAndPaymentModals() {
         invItemsBody.innerHTML = Cart.items.map((item, idx) => `
           <tr>
             <td>${idx + 1}</td>
-            <td><strong>${item.name}</strong>${item.meta ? `<br><small style="color: #64748B;">${item.meta}</small>` : ''}</td>
+            <td><strong>${escapeHtml(item.name)}</strong>${item.meta ? `<br><small style="color: #64748B;">${escapeHtml(item.meta)}</small>` : ''}</td>
             <td>39269099</td>
-            <td class="num">${item.qty}</td>
-            <td class="num">${item.price}</td>
-            <td class="num">${item.price * item.qty}</td>
+            <td class="num">${Number(item.qty) || 0}</td>
+            <td class="num">${Number(item.price) || 0}</td>
+            <td class="num">${(Number(item.price) || 0) * (Number(item.qty) || 0)}</td>
           </tr>
         `).join('');
       }

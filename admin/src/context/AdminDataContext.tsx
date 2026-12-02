@@ -67,7 +67,13 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_payment_settings');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { /* fallback */ }
+        try {
+          const parsed = JSON.parse(saved);
+          // Strip any legacy client-stored gateway secrets
+          if (parsed?.razorpay) delete parsed.razorpay.keySecret;
+          if (parsed?.cashfree) delete parsed.cashfree.secretKey;
+          return parsed;
+        } catch (e) { /* fallback */ }
       }
     }
     return INITIAL_PAYMENT_SETTINGS;

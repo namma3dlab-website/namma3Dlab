@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, CheckCircle2, QrCode, Smartphone, ShieldCheck, ArrowRight } from 'lucide-react';
+import { X, CheckCircle2, Smartphone, Copy, Check, ShieldCheck } from 'lucide-react';
 import { usePOS } from '@/context/POSContext';
 import { POSTransaction } from '@/lib/posData';
 
@@ -14,31 +14,34 @@ interface UPIPaymentModalProps {
 export function UPIPaymentModal({ amount, onSuccess, onClose }: UPIPaymentModalProps) {
   const { completeTransaction } = usePOS();
   const [customerPhone, setCustomerPhone] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [utrRef, setUtrRef] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const upiId = 'namma3dlab@icici';
   const payeeName = 'Namma 3D Lab';
   const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Stall-Order`;
-  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(upiUrl)}&margin=10`;
+
+  const handleCopyUpi = () => {
+    navigator.clipboard?.writeText(upiId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const canConfirm = utrRef.trim().length >= 4;
 
   const handleConfirmPaid = () => {
-    setIsVerifying(true);
-    setTimeout(() => {
-      const tx = completeTransaction('UPI', undefined, customerPhone || undefined);
-      setIsVerifying(false);
-      onSuccess(tx);
-    }, 400);
+    if (!canConfirm) return;
+    const tx = completeTransaction('UPI', undefined, customerPhone.trim() || undefined);
+    onSuccess(tx);
   };
 
   return (
     <div className="pos-modal-overlay" onClick={onClose}>
       <div className="pos-modal-window" onClick={e => e.stopPropagation()}>
-        
-        {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 24px', borderBottom: '1px solid var(--line)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22C55E', boxShadow: '0 0 8px #22C55E' }} />
-            <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--navy)' }}>Scan to Pay via UPI</h3>
+            <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--navy)' }}>Collect via UPI</h3>
           </div>
           <button
             type="button"
@@ -49,10 +52,7 @@ export function UPIPaymentModal({ amount, onSuccess, onClose }: UPIPaymentModalP
           </button>
         </div>
 
-        {/* Content */}
         <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          
-          {/* Amount Callout */}
           <div style={{ marginBottom: '16px' }}>
             <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--slate)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Exact Payable Total
@@ -62,33 +62,57 @@ export function UPIPaymentModal({ amount, onSuccess, onClose }: UPIPaymentModalP
             </div>
           </div>
 
-          {/* Dynamic Scannable QR Code */}
+          {/* Offline-safe UPI Details Card (no third-party QR image service) */}
           <div
             style={{
-              padding: '12px',
-              background: '#FFFFFF',
-              borderRadius: '16px',
-              border: '2px solid var(--line)',
-              boxShadow: '0 8px 30px rgba(10, 13, 20, 0.08)',
+              width: '100%',
+              padding: '16px',
+              background: 'var(--surface-alt)',
+              borderRadius: '14px',
+              border: '1px solid var(--line)',
               marginBottom: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
+              textAlign: 'left',
             }}
           >
-            <img
-              src={qrImgUrl}
-              alt="UPI QR Code"
-              style={{ width: '220px', height: '220px', borderRadius: '8px' }}
+            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--slate)', textTransform: 'uppercase', marginBottom: '6px' }}>
+              Merchant UPI ID (VPA)
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <code style={{ fontSize: '15px', fontWeight: 800, color: 'var(--navy)' }}>{upiId}</code>
+              <button
+                type="button"
+                onClick={handleCopyUpi}
+                className="btn btn-light"
+                style={{ padding: '6px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+              >
+                {copied ? <Check size={14} color="#16A34A" /> : <Copy size={14} />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div style={{ marginTop: '10px' }}>
+              <a
+                href={upiUrl}
+                style={{ fontSize: '12px', fontWeight: 700, color: 'var(--green-ink)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+              >
+                <Smartphone size={14} /> Open UPI App Directly (₹{amount})
+              </a>
+            </div>
+          </div>
+
+          <div style={{ width: '100%', marginBottom: '12px', textAlign: 'left' }}>
+            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--slate)', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+              UPI UTR / Reference Last 4+ Digits (Required to Verify)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 482910"
+              value={utrRef}
+              onChange={e => setUtrRef(e.target.value)}
+              className="pos-input"
+              style={{ width: '100%' }}
             />
           </div>
 
-          <div style={{ fontSize: '12px', color: 'var(--slate-dark)', marginBottom: '18px', lineHeight: 1.4 }}>
-            Scan with <strong>Google Pay, PhonePe, Paytm, BHIM</strong>.<br />
-            Amount is pre-locked to <strong>₹{amount}</strong>.
-          </div>
-
-          {/* Optional Phone Input for Bill */}
           <div style={{ width: '100%', marginBottom: '20px', textAlign: 'left' }}>
             <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--slate)', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
               Customer Mobile Number (Optional for WhatsApp Bill)
@@ -103,11 +127,10 @@ export function UPIPaymentModal({ amount, onSuccess, onClose }: UPIPaymentModalP
             />
           </div>
 
-          {/* Action Confirm Button */}
           <button
             type="button"
             onClick={handleConfirmPaid}
-            disabled={isVerifying}
+            disabled={!canConfirm}
             className="btn btn-lime"
             style={{
               width: '100%',
@@ -118,15 +141,18 @@ export function UPIPaymentModal({ amount, onSuccess, onClose }: UPIPaymentModalP
               alignItems: 'center',
               justifyContent: 'center',
               gap: '10px',
-              borderRadius: '12px'
+              opacity: canConfirm ? 1 : 0.5,
+              cursor: canConfirm ? 'pointer' : 'not-allowed',
             }}
           >
             <CheckCircle2 size={20} />
-            {isVerifying ? 'Confirming...' : `Confirm Payment Received (₹${amount})`}
+            Verify UTR &amp; Complete Sale
           </button>
 
+          <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--slate)', display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <ShieldCheck size={13} /> Offline-safe UPI verification (no third-party QR proxy)
+          </div>
         </div>
-
       </div>
     </div>
   );

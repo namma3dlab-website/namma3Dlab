@@ -66,6 +66,11 @@ export function EstimatorSection() {
       return;
     }
 
+    if (file.size > 50 * 1024 * 1024) {
+      alert('File exceeds the 50 MB limit. Please upload a smaller or compressed mesh.');
+      return;
+    }
+
     setIsParsing(true);
     try {
       let analysis: MeshAnalysisResult;
