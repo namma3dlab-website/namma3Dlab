@@ -161,16 +161,17 @@ h1, h2, h3, h4 {
 }
 
 /* Responsive Media Queries */
-@media (max-width: 880px) {
-  .pos-desktop-layout {
-    display: none !important;
-  }
-  .pos-mobile-layout {
+@media (max-width: 899px) {
+  .pos-mobile-only {
     display: flex !important;
+  }
+  .pos-desktop-only {
+    display: none !important;
   }
   .pos-catalog-col {
     display: none !important;
     flex: 1 1 100% !important;
+    border-right: none !important;
   }
   .pos-catalog-col.active-mobile-col {
     display: flex !important;
@@ -190,16 +191,16 @@ h1, h2, h3, h4 {
   .pos-modal-window {
     max-width: 100%;
     border-radius: 20px 20px 0 0;
-    max-height: 90vh;
+    max-height: 92dvh;
   }
 }
 
-@media (min-width: 881px) {
-  .pos-desktop-layout {
-    display: flex !important;
-  }
-  .pos-mobile-layout {
+@media (min-width: 900px) {
+  .pos-mobile-only {
     display: none !important;
+  }
+  .pos-desktop-only {
+    display: flex !important;
   }
   .pos-catalog-col {
     display: flex !important;

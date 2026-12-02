@@ -57,8 +57,8 @@ export default function POSLoginPage() {
             <ShieldCheck size={22} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: '20px', color: '#0A0D14' }}>Namma 3D Lab POS</h1>
-            <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>Staff Terminal Access</p>
+            <h1 style={{ margin: 0, fontSize: '20px', color: '#0A0D14' }}>Billing Terminal</h1>
+            <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>Employee Access Only</p>
           </div>
         </div>
 

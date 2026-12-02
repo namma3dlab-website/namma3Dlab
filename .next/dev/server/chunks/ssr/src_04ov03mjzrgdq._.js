@@ -1,4 +1,4 @@
-(()=>{"use strict";module.exports = [
+module.exports = [
 "[project]/src/components/FeaturedProducts.tsx [app-ssr] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -2274,6 +2274,6 @@ const MATERIALS_MATRIX = [
     }
 ];
 }),
-];})()
+];
 
 //# sourceMappingURL=src_04ov03mjzrgdq._.js.map

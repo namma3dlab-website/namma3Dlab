@@ -1,5 +1,4 @@
 module.exports = [
-(()=>{"use strict";return[
 "[next]/internal/font/google/inter_d90e91a0.js [app-rsc] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -21,6 +20,13 @@ if (__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$i
 }
 const __TURBOPACK__default__export__ = fontData;
 }),
+"[next]/internal/font/google/inter_d90e91a0.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
+
+__turbopack_context__.v({
+  "className": "inter_d90e91a0-module__oVjaAG__className",
+  "variable": "inter_d90e91a0-module__oVjaAG__variable",
+});
+}),
 "[next]/internal/font/google/plus_jakarta_sans_8f16ffe6.js [app-rsc] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -41,6 +47,13 @@ if (__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$p
     fontData.variable = __TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$plus_jakarta_sans_8f16ffe6$2e$module$2e$css__$5b$app$2d$rsc$5d$__$28$css__module$29$__["default"].variable;
 }
 const __TURBOPACK__default__export__ = fontData;
+}),
+"[next]/internal/font/google/plus_jakarta_sans_8f16ffe6.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
+
+__turbopack_context__.v({
+  "className": "plus_jakarta_sans_8f16ffe6-module__CyKnqq__className",
+  "variable": "plus_jakarta_sans_8f16ffe6-module__CyKnqq__variable",
+});
 }),
 "[project]/node_modules/next/dist/server/route-modules/app-page/vendored/rsc/react-jsx-dev-runtime.js [app-rsc] (ecmascript)", ((__turbopack_context__, module, exports) => {
 "use strict";
@@ -101,6 +114,10 @@ function RootLayout({ children }) {
     }, this);
 }
 }),
+"[project]/pos/src/app/layout.tsx [app-rsc] (ecmascript, Next.js Server Component)", (function(__turbopack_context__){
+
+__turbopack_context__.n(__turbopack_context__.i("[project]/pos/src/app/layout.tsx [app-rsc] (ecmascript)"));
+}),
 "[project]/pos/src/context/POSContext.tsx [app-rsc] (client reference proxy)", ((__turbopack_context__) => {
 "use strict";
 
@@ -126,25 +143,6 @@ const usePOS = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$
 var __TURBOPACK__imported__module__$5b$project$5d2f$pos$2f$src$2f$context$2f$POSContext$2e$tsx__$5b$app$2d$rsc$5d$__$28$client__reference__proxy$29$__ = __turbopack_context__.i("[project]/pos/src/context/POSContext.tsx [app-rsc] (client reference proxy)");
 ;
 __turbopack_context__.n(__TURBOPACK__imported__module__$5b$project$5d2f$pos$2f$src$2f$context$2f$POSContext$2e$tsx__$5b$app$2d$rsc$5d$__$28$client__reference__proxy$29$__);
-}),
-]})(),
-"[next]/internal/font/google/inter_d90e91a0.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
-
-__turbopack_context__.v({
-  "className": "inter_d90e91a0-module__oVjaAG__className",
-  "variable": "inter_d90e91a0-module__oVjaAG__variable",
-});
-}),
-"[next]/internal/font/google/plus_jakarta_sans_8f16ffe6.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
-
-__turbopack_context__.v({
-  "className": "plus_jakarta_sans_8f16ffe6-module__CyKnqq__className",
-  "variable": "plus_jakarta_sans_8f16ffe6-module__CyKnqq__variable",
-});
-}),
-"[project]/pos/src/app/layout.tsx [app-rsc] (ecmascript, Next.js Server Component)", (function(__turbopack_context__){
-
-__turbopack_context__.n(__turbopack_context__.i("[project]/pos/src/app/layout.tsx [app-rsc] (ecmascript)"));
 }),
 ];
 

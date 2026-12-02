@@ -1,4 +1,4 @@
-(()=>{"use strict";module.exports = [
+module.exports = [
 "[project]/src/components/Footer.tsx [app-ssr] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -1708,6 +1708,6 @@ const MATERIALS_MATRIX = [
     }
 ];
 }),
-];})()
+];
 
 //# sourceMappingURL=src_0yr-j8ccxkd9-._.js.map

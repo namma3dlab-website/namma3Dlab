@@ -1,3 +1,8 @@
 {"timestamp":"00:00:02.475","source":"Server","level":"LOG","message":"- Cache Components enabled"}
 {"timestamp":"00:00:02.475","source":"Server","level":"LOG","message":"- Partial Prefetching enabled"}
 {"timestamp":"00:00:02.475","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:04:50.631","source":"Server","level":"LOG","message":"○ Compiling /cart ..."}
+{"timestamp":"00:04:54.766","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:14:53.728","source":"Browser","level":"WARN","message":"Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\"smooth\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior"}
+{"timestamp":"00:14:53.829","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mDetected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\\\"smooth\\\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior\\u001b[39m\""}
+{"timestamp":"00:15:58.544","source":"Server","level":"LOG","message":"✓ Compiled in 96ms"}

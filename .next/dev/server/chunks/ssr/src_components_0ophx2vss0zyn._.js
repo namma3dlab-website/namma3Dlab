@@ -1,4 +1,4 @@
-(()=>{"use strict";module.exports = [
+module.exports = [
 "[project]/src/components/CustomEnquiryForm.tsx [app-ssr] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -1480,6 +1480,6 @@ function HowItWorksSection() {
     }, this);
 }
 }),
-];})()
+];
 
 //# sourceMappingURL=src_components_0ophx2vss0zyn._.js.map

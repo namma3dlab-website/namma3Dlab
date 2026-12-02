@@ -1,4 +1,4 @@
-(()=>{"use strict";module.exports = [
+module.exports = [
 "[project]/node_modules/lucide-react/dist/esm/icons/arrow-right.mjs [app-ssr] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -1577,6 +1577,6 @@ function Footer() {
     }, this);
 }
 }),
-];})()
+];
 
 //# sourceMappingURL=_1d0zvwn3hpcxu._.js.map

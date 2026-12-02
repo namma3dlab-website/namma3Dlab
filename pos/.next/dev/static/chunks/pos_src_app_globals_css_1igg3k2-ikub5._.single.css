@@ -164,16 +164,17 @@ h1, h2, h3, h4 {
   }
 }
 
-@media (max-width: 880px) {
-  .pos-desktop-layout {
-    display: none !important;
-  }
-
-  .pos-mobile-layout {
+@media (max-width: 899px) {
+  .pos-mobile-only {
     display: flex !important;
   }
 
+  .pos-desktop-only {
+    display: none !important;
+  }
+
   .pos-catalog-col {
+    border-right: none !important;
     flex: 100% !important;
     display: none !important;
   }
@@ -200,20 +201,16 @@ h1, h2, h3, h4 {
   .pos-modal-window {
     border-radius: 20px 20px 0 0;
     max-width: 100%;
-    max-height: 90vh;
+    max-height: 92dvh;
   }
 }
 
-@media (min-width: 881px) {
-  .pos-desktop-layout {
-    display: flex !important;
-  }
-
-  .pos-mobile-layout {
+@media (min-width: 900px) {
+  .pos-mobile-only {
     display: none !important;
   }
 
-  .pos-catalog-col, .pos-bill-col {
+  .pos-desktop-only, .pos-catalog-col, .pos-bill-col {
     display: flex !important;
   }
 }

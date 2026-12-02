@@ -1,5 +1,4 @@
 module.exports = [
-(()=>{"use strict";return[
 "[next]/internal/font/google/inter_d90e91a0.js [app-rsc] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -21,6 +20,13 @@ if (__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$i
 }
 const __TURBOPACK__default__export__ = fontData;
 }),
+"[next]/internal/font/google/inter_d90e91a0.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
+
+__turbopack_context__.v({
+  "className": "inter_d90e91a0-module__oVjaAG__className",
+  "variable": "inter_d90e91a0-module__oVjaAG__variable",
+});
+}),
 "[next]/internal/font/google/plus_jakarta_sans_811dde9f.js [app-rsc] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
@@ -41,6 +47,13 @@ if (__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$p
     fontData.variable = __TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$plus_jakarta_sans_811dde9f$2e$module$2e$css__$5b$app$2d$rsc$5d$__$28$css__module$29$__["default"].variable;
 }
 const __TURBOPACK__default__export__ = fontData;
+}),
+"[next]/internal/font/google/plus_jakarta_sans_811dde9f.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
+
+__turbopack_context__.v({
+  "className": "plus_jakarta_sans_811dde9f-module__N5u8yW__className",
+  "variable": "plus_jakarta_sans_811dde9f-module__N5u8yW__variable",
+});
 }),
 "[project]/admin/src/app/layout.tsx [app-rsc] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
@@ -96,6 +109,10 @@ function RootLayout({ children }) {
     }, this);
 }
 }),
+"[project]/admin/src/app/layout.tsx [app-rsc] (ecmascript, Next.js Server Component)", (function(__turbopack_context__){
+
+__turbopack_context__.n(__turbopack_context__.i("[project]/admin/src/app/layout.tsx [app-rsc] (ecmascript)"));
+}),
 "[project]/admin/src/components/AdminShell.tsx [app-rsc] (client reference proxy)", ((__turbopack_context__) => {
 "use strict";
 
@@ -147,25 +164,6 @@ __turbopack_context__.n(__TURBOPACK__imported__module__$5b$project$5d2f$admin$2f
 "use strict";
 
 module.exports = __turbopack_context__.r("[project]/node_modules/next/dist/server/route-modules/app-page/module.compiled.js [app-rsc] (ecmascript)").vendored['react-rsc'].ReactJsxDevRuntime;
-}),
-]})(),
-"[next]/internal/font/google/inter_d90e91a0.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
-
-__turbopack_context__.v({
-  "className": "inter_d90e91a0-module__oVjaAG__className",
-  "variable": "inter_d90e91a0-module__oVjaAG__variable",
-});
-}),
-"[next]/internal/font/google/plus_jakarta_sans_811dde9f.module.css [app-rsc] (css module)", ((__turbopack_context__) => {
-
-__turbopack_context__.v({
-  "className": "plus_jakarta_sans_811dde9f-module__N5u8yW__className",
-  "variable": "plus_jakarta_sans_811dde9f-module__N5u8yW__variable",
-});
-}),
-"[project]/admin/src/app/layout.tsx [app-rsc] (ecmascript, Next.js Server Component)", (function(__turbopack_context__){
-
-__turbopack_context__.n(__turbopack_context__.i("[project]/admin/src/app/layout.tsx [app-rsc] (ecmascript)"));
 }),
 ];
 
