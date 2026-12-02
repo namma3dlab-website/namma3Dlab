@@ -17,6 +17,8 @@ interface POSContextType {
   cart: POSCartItem[];
   transactions: POSTransaction[];
   shift: StallShift;
+  firestoreConnected: boolean;
+  syncError: string | null;
   addToCart: (product: POSProduct, variant?: string) => void;
   updateQty: (id: string, delta: number) => void;
   removeFromCart: (id: string) => void;
@@ -36,6 +38,8 @@ interface POSContextType {
 const POSContext = createContext<POSContextType | undefined>(undefined);
 
 export function POSProvider({ children }: { children: React.ReactNode }) {
+  const [firestoreConnected, setFirestoreConnected] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [products, setProducts] = useState<POSProduct[]>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_pos_products');
@@ -82,6 +86,8 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
     const unsub = onSnapshot(
       collection(db, 'products'),
       (snap) => {
+        setFirestoreConnected(true);
+        setSyncError(null);
         if (snap.empty) return;
         const mapped: POSProduct[] = snap.docs
           .map((d) => {
@@ -109,7 +115,11 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
           .filter((p) => p.price > 0);
         if (mapped.length > 0) setProducts(mapped);
       },
-      (err) => console.warn('[POS_PRODUCTS_SYNC_ERROR]', err.message)
+      (err) => {
+        setFirestoreConnected(false);
+        setSyncError(err.message);
+        console.warn('[POS_PRODUCTS_SYNC_ERROR]', err.message);
+      }
     );
 
     const unsubTx = onSnapshot(
@@ -273,6 +283,8 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
         cart,
         transactions,
         shift,
+        firestoreConnected,
+        syncError,
         addToCart,
         updateQty,
         removeFromCart,

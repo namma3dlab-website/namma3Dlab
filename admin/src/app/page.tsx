@@ -24,11 +24,13 @@ import { AdminOrder } from '@/lib/adminData';
 import { AddProductModal } from '@/components/AddProductModal';
 
 export default function AdminDashboardPage() {
-  const { products, orders, enquiries, printers, updateOrderStatus } = useAdminData();
+  const { products, orders, posTransactions, enquiries, printers, updateOrderStatus } = useAdminData();
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<AdminOrder | null>(null);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
 
-  const totalRevenue = orders.reduce((sum, o) => sum + o.grandTotal, 0);
+  const onlineRevenue = orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+  const posRevenue = posTransactions.reduce((sum, tx) => sum + (tx.totalAmount || 0), 0);
+  const totalRevenue = onlineRevenue + posRevenue;
   const pendingOrders = orders.filter(o => o.orderStatus === 'Pending' || o.orderStatus === 'Slicing' || o.orderStatus === 'In Print Queue');
   const activePrinters = printers.filter(p => p.status === 'Printing');
 

@@ -1,0 +1,135 @@
+================================================================================
+NAMMA 3D LAB — COMPLETE PLATFORM & FEATURE SUMMARY
+================================================================================
+
+1. ARCHITECTURE OVERVIEW (3-APP WORKSPACE + FIREBASE BACKEND)
+--------------------------------------------------------------------------------
+The repository is a Next.js 16.4.6 (React 19) monorepo workspace powered by a
+shared Cloud Firestore database ("default" in project namma-3d-lab-2026-e3929,
+asia-south1) and Firebase Authentication:
+
+  1) Storefront / Website (port 3003) -> website/ (and synced root src/)
+  2) Admin Dashboard       (port 3004) -> admin/
+  3) Stall POS Terminal    (port 3005) -> pos/
+
+--------------------------------------------------------------------------------
+2. STOREFRONT / WEBSITE FEATURES (http://localhost:3003)
+--------------------------------------------------------------------------------
+- Live Catalog & Pricing Sync:
+  * Home Featured Products, Shop (/shop), Catalog Section, Hero Section, and
+    Product Detail Pages (/products/[slug]) subscribe to Firestore `products`
+    in real time via `useFirestoreProducts()`.
+  * Any new product, price edit, stock toggle, or uploaded image in Admin
+    updates the Storefront automatically without redeploying.
+- Shopping Cart & Full-Page Billing:
+  * Persistent cart (`CartContext`) with slide-out Cart Drawer (`CartDrawer.tsx`)
+    for quantity adjustments and item removal.
+  * Clicking "Proceed to Billing & Checkout" routes to the dedicated full-page
+    checkout (`/checkout`).
+  * Orders placed on `/checkout` are saved directly to Firestore `orders`
+    (UPI, Card, or COD) and appear immediately in Admin -> Orders.
+- Instant 3D Print Quote Estimator & Custom Enquiries (/custom):
+  * Client-side STL (Binary & ASCII) and OBJ mesh parser (`stl-parser.ts`)
+    computing bounding box, volume (cm^3), weight, print hours, and price range.
+  * Hardened with 50 MB max file size, 2M max triangle cap, and buffer bounds
+    checks.
+  * Custom Enquiry form (`/custom`) submits to `/api/custom-enquiry` (rate-
+    limited, validated) AND saves to Firestore `custom_enquiries`, plus opens a
+    pre-filled WhatsApp click-to-chat message.
+
+--------------------------------------------------------------------------------
+3. ADMIN DASHBOARD FEATURES (http://localhost:3004)
+--------------------------------------------------------------------------------
+- Authentication & Security:
+  * Protected by Next.js 16 `proxy.ts` + `HttpOnly` HMAC-SHA256 signed session
+    cookie + Firebase Email/Password sign-in (`/login`).
+  * Live DB Sync & Auth Status indicator in the header (`Live DB Synced` vs
+    `Verify Email` / `Sign in for DB Sync` diagnostic banner).
+- Live Operations Dashboard (/):
+  * Real-time combined revenue KPI (Website Orders + POS Stall Sales), pending
+    orders count, active printers, and recent activity.
+- Products & Inventory Management (/products):
+  * Add New Products, Edit Existing Products (title, category, price, MRP,
+    stock quantity, material, dimensions, lead time, description), inline quick
+    price editor, stock toggle, and delete.
+  * Image Upload to DB (`admin/src/lib/imageUpload.ts`): upload photos from
+    device (compressed to <= 720px WebP, uploaded to Firebase Storage with
+    automatic compact WebP data-URL fallback into Firestore).
+- Orders, Custom Enquiries, Fleet, & Settings:
+  * Orders (/orders): live Firestore `orders`, status updates (Pending, Slicing,
+    In Print Queue, Quality Inspected, Dispatched, Delivered), printer
+    assignment, and printable GST Invoice modal.
+  * Custom Enquiries (/custom-enquiries): live Firestore `custom_enquiries`
+    with status updates and quote pricing.
+  * Fleet (/fleet): 3D printer status & job tracking (`printers` collection).
+  * Payments & Tax (/payments): UPI VPA, COD limits, GST %, and shipping fees
+    synced to `settings/store`. Gateway secrets (Razorpay/Cashfree) are kept
+    strictly server-side in environment variables—never in browser storage.
+
+--------------------------------------------------------------------------------
+4. PHONE-FIRST EMPLOYEE POS TERMINAL (http://localhost:3005)
+--------------------------------------------------------------------------------
+- Unbranded, Mobile-First Employee UI:
+  * Built for 100dvh phone screens with no consumer branding.
+  * Compact utility header showing editable counter/stall name, live Shift
+    sales total, DB Live/Offline dot, Shift Settlement modal, and Lock/Logout.
+  * Search bar, collapsible Custom ₹ quick-add form, scrollable category pills,
+    and dense tap cards with inline `-` / `+` quantity controls.
+  * Sticky bottom "Bill ₹X ->" bar on catalog view, thumb-friendly 38px
+    steppers, and side-by-side UPI / Cash checkout buttons.
+- Live Firestore Sync & Offline-Safe UPI:
+  * Subscribes to `products` and `pos_transactions` in real time.
+  * Completed sales write to `pos_transactions` and decrement `products` stock
+    in Firestore.
+  * Offline-safe UPI modal (no external qrserver.com proxy): Merchant VPA copy,
+    `upi://pay` deep link, and required 4+ digit UTR/reference verification.
+
+--------------------------------------------------------------------------------
+5. SECURITY & FIREBASE RULES SUMMARY
+--------------------------------------------------------------------------------
+- Cloud Firestore Security Rules (`firestore.rules`):
+  * Default deny-all fallback.
+  * Public read on `products` and `settings/store`; public create on `orders`
+    and `custom_enquiries` with strict schema/size/status validation.
+  * Admin-only (`namma3dlab@gmail.com` verified) writes on `products`,
+    `printers`, `custom_enquiries`, `settings`; Staff/Admin access on
+    `pos_transactions` and `orders`.
+- Next.js Security Headers (`next.config.ts` across all apps):
+  * `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+    `Referrer-Policy`, `Permissions-Policy`, and `Content-Security-Policy`.
+- API & Webhook Hardening:
+  * `/api/custom-enquiry` & `/api/quote-lead`: IP rate limiting, field
+    whitelisting, phone/email validation, PII-redacted logs, server-only
+    `GOOGLE_SCRIPT_WEBHOOK_URL` + `GOOGLE_SCRIPT_SECRET`.
+  * `google-apps-script.js`: `WEBHOOK_SECRET` check, HTML entity escaping for
+    emails, and spreadsheet formula-injection neutralization.
+
+--------------------------------------------------------------------------------
+6. VERCEL DEPLOYMENT & ENVIRONMENT VARIABLES CHECKLIST
+--------------------------------------------------------------------------------
+IMPORTANT: Never commit `.env.local` or secrets to Git. Configure these in
+Vercel -> Project Settings -> Environment Variables for each deployed app:
+
+[A] Storefront (website/)
+  NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyDdHRhzf43EjEaOM_v1JCFemE6BMi5WhBM
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=namma-3d-lab-2026-e3929.firebaseapp.com
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID=namma-3d-lab-2026-e3929
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=namma-3d-lab-2026-e3929.firebasestorage.app
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=353299268562
+  NEXT_PUBLIC_FIREBASE_APP_ID=1:353299268562:web:b36df17d1b93693316be0b
+  GOOGLE_SCRIPT_WEBHOOK_URL=<your-apps-script-exec-url>   (optional)
+  GOOGLE_SCRIPT_SECRET=<your-webhook-secret>            (optional)
+
+[B] Admin (admin/)
+  All NEXT_PUBLIC_FIREBASE_* vars above, PLUS:
+  ADMIN_PASSCODE=<strong-admin-passcode>
+  ADMIN_SESSION_SECRET=<64-char-random-hex>
+
+[C] POS (pos/)
+  All NEXT_PUBLIC_FIREBASE_* vars above, PLUS:
+  POS_PASSCODE=<strong-pos-passcode>
+  POS_SESSION_SECRET=<64-char-random-hex>
+
+Note: After deploying to Vercel, add your Vercel production domain(s) to
+Firebase Console -> Authentication -> Settings -> Authorized domains.
+================================================================================

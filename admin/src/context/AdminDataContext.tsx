@@ -11,7 +11,8 @@ import {
   getDocs,
   writeBatch,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { onAuthStateChanged, sendEmailVerification, reload } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase';
 import {
   AdminProduct,
   AdminOrder,
@@ -25,13 +26,31 @@ import {
   INITIAL_PRINTERS
 } from '@/lib/adminData';
 
+export interface PosTransactionRecord {
+  id: string;
+  orderNumber?: number;
+  timestamp?: string;
+  totalAmount: number;
+  paymentMethod: 'UPI' | 'CASH';
+  customerPhone?: string;
+  stallName?: string;
+  items?: Array<{ id: string; name: string; price: number; qty: number }>;
+  createdAt?: string;
+}
+
 interface AdminDataContextType {
   products: AdminProduct[];
   orders: AdminOrder[];
+  posTransactions: PosTransactionRecord[];
   enquiries: CustomEnquiry[];
   paymentSettings: PaymentGatewaySettings;
   printers: PrinterMachine[];
   firestoreConnected: boolean;
+  syncError: string | null;
+  firebaseUserEmail: string | null;
+  emailVerified: boolean;
+  refreshAuth: () => Promise<void>;
+  resendVerification: () => Promise<boolean>;
   addProduct: (product: Omit<AdminProduct, 'id' | 'salesCount'>) => void;
   updateProduct: (id: string, updates: Partial<AdminProduct>) => void;
   deleteProduct: (id: string) => void;
@@ -46,6 +65,10 @@ const AdminDataContext = createContext<AdminDataContextType | undefined>(undefin
 
 export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   const [firestoreConnected, setFirestoreConnected] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [firebaseUserEmail, setFirebaseUserEmail] = useState<string | null>(null);
+  const [emailVerified, setEmailVerified] = useState<boolean>(false);
+  const [posTransactions, setPosTransactions] = useState<PosTransactionRecord[]>([]);
 
   const [products, setProducts] = useState<AdminProduct[]>(() => {
     if (typeof window !== 'undefined') {
@@ -63,9 +86,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         try {
           const parsed = JSON.parse(saved) as AdminOrder[];
-          // Purge legacy demo orders if present
-          const filtered = parsed.filter(o => !['ORD-N3D-948102', 'ORD-N3D-812049', 'ORD-N3D-761204', 'ORD-N3D-654921'].includes(o.id));
-          return filtered;
+          return parsed.filter(o => !['ORD-N3D-948102', 'ORD-N3D-812049', 'ORD-N3D-761204', 'ORD-N3D-654921'].includes(o.id));
         } catch { /* fallback */ }
       }
     }
@@ -78,8 +99,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         try {
           const parsed = JSON.parse(saved) as CustomEnquiry[];
-          const filtered = parsed.filter(e => !['ENQ-N3D-4019', 'ENQ-N3D-3982', 'ENQ-N3D-3940'].includes(e.id));
-          return filtered;
+          return parsed.filter(e => !['ENQ-N3D-4019', 'ENQ-N3D-3982', 'ENQ-N3D-3940'].includes(e.id));
         } catch { /* fallback */ }
       }
     }
@@ -114,9 +134,22 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     return INITIAL_PRINTERS;
   });
 
-  // Subscribe to Firestore collections in real time when configured
+  // Track Firebase Auth state
   useEffect(() => {
-    if (!db) return;
+    if (!auth) return;
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setFirebaseUserEmail(user?.email ?? null);
+      setEmailVerified(Boolean(user?.emailVerified));
+    });
+    return () => unsubAuth();
+  }, []);
+
+  // Subscribe to Firestore collections in real time
+  useEffect(() => {
+    if (!db) {
+      setSyncError('Firebase config missing in .env.local');
+      return;
+    }
     const firestore = db;
 
     // Seed initial catalog products & store settings if Firestore products collection is empty
@@ -129,10 +162,15 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
             batch.set(doc(firestore, 'products', p.id), { ...p, salesCount: 0, updatedAt: new Date().toISOString() });
           });
           batch.set(doc(firestore, 'settings', 'store'), INITIAL_PAYMENT_SETTINGS);
-          await batch.commit().catch(() => null);
+          await batch.commit().catch((err) => {
+            setSyncError(`Seed blocked: ${err.message}`);
+          });
         }
       })
-      .catch(() => setFirestoreConnected(false));
+      .catch((err) => {
+        setFirestoreConnected(false);
+        setSyncError(err.message);
+      });
 
     const unsubProducts = onSnapshot(
       collection(firestore, 'products'),
@@ -142,15 +180,29 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
           setProducts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminProduct, 'id'>) })));
         }
       },
-      () => setFirestoreConnected(false)
+      (err) => {
+        setFirestoreConnected(false);
+        setSyncError(err.message);
+      }
     );
 
     const unsubOrders = onSnapshot(
       collection(firestore, 'orders'),
       (snap) => {
         setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminOrder, 'id'>) })));
+        setSyncError(null);
       },
-      () => null
+      (err) => setSyncError(`Orders sync: ${err.message}`)
+    );
+
+    const unsubPosTx = onSnapshot(
+      collection(firestore, 'pos_transactions'),
+      (snap) => {
+        setPosTransactions(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosTransactionRecord, 'id'>) }))
+        );
+      },
+      (err) => setSyncError(`POS sync: ${err.message}`)
     );
 
     const unsubEnquiries = onSnapshot(
@@ -158,7 +210,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       (snap) => {
         setEnquiries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomEnquiry, 'id'>) })));
       },
-      () => null
+      (err) => setSyncError(`Enquiries sync: ${err.message}`)
     );
 
     const unsubPrinters = onSnapshot(
@@ -166,7 +218,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       (snap) => {
         setPrinters(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PrinterMachine, 'id'>) })));
       },
-      () => null
+      (err) => setSyncError(`Printers sync: ${err.message}`)
     );
 
     const unsubSettings = onSnapshot(
@@ -182,11 +234,12 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     return () => {
       unsubProducts();
       unsubOrders();
+      unsubPosTx();
       unsubEnquiries();
       unsubPrinters();
       unsubSettings();
     };
-  }, []);
+  }, [firebaseUserEmail, emailVerified]);
 
   // LocalStorage cache sync
   useEffect(() => {
@@ -205,26 +258,48 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_printers', JSON.stringify(printers));
   }, [printers]);
 
+  const refreshAuth = async () => {
+    if (!auth?.currentUser) return;
+    await reload(auth.currentUser);
+    await auth.currentUser.getIdToken(true);
+    setFirebaseUserEmail(auth.currentUser.email ?? null);
+    setEmailVerified(Boolean(auth.currentUser.emailVerified));
+    setSyncError(null);
+  };
+
+  const resendVerification = async (): Promise<boolean> => {
+    if (!auth?.currentUser) return false;
+    try {
+      await sendEmailVerification(auth.currentUser);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const addProduct = (newProd: Omit<AdminProduct, 'id' | 'salesCount'>) => {
     const id = `prod-${Date.now()}`;
     const product: AdminProduct = { ...newProd, id, salesCount: 0 };
     setProducts(prev => [product, ...prev]);
     if (db) {
-      setDoc(doc(db, 'products', id), { ...product, updatedAt: new Date().toISOString() }).catch(() => null);
+      setDoc(doc(db, 'products', id), { ...product, updatedAt: new Date().toISOString() })
+        .catch((err) => setSyncError(`Save product failed: ${err.message}`));
     }
   };
 
   const updateProduct = (id: string, updates: Partial<AdminProduct>) => {
     setProducts(prev => prev.map(p => (p.id === id ? { ...p, ...updates } : p)));
     if (db) {
-      updateDoc(doc(db, 'products', id), { ...updates, updatedAt: new Date().toISOString() }).catch(() => null);
+      updateDoc(doc(db, 'products', id), { ...updates, updatedAt: new Date().toISOString() })
+        .catch((err) => setSyncError(`Update product failed: ${err.message}`));
     }
   };
 
   const deleteProduct = (id: string) => {
     setProducts(prev => prev.filter(p => p.id !== id));
     if (db) {
-      deleteDoc(doc(db, 'products', id)).catch(() => null);
+      deleteDoc(doc(db, 'products', id))
+        .catch((err) => setSyncError(`Delete product failed: ${err.message}`));
     }
   };
 
@@ -233,7 +308,8 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     const nextInStock = current ? !current.inStock : true;
     setProducts(prev => prev.map(p => (p.id === id ? { ...p, inStock: nextInStock } : p)));
     if (db) {
-      updateDoc(doc(db, 'products', id), { inStock: nextInStock, updatedAt: new Date().toISOString() }).catch(() => null);
+      updateDoc(doc(db, 'products', id), { inStock: nextInStock, updatedAt: new Date().toISOString() })
+        .catch((err) => setSyncError(`Stock update failed: ${err.message}`));
     }
   };
 
@@ -252,7 +328,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
         orderStatus: status,
         ...(printAssignedTo ? { printAssignedTo } : {}),
         updatedAt: new Date().toISOString(),
-      }).catch(() => null);
+      }).catch((err) => setSyncError(`Order update failed: ${err.message}`));
     }
   };
 
@@ -271,7 +347,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
         status,
         ...(quotedPrice !== undefined ? { quotedPrice } : {}),
         updatedAt: new Date().toISOString(),
-      }).catch(() => null);
+      }).catch((err) => setSyncError(`Enquiry update failed: ${err.message}`));
     }
   };
 
@@ -279,14 +355,16 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     const next = { ...paymentSettings, ...updates };
     setPaymentSettings(next);
     if (db) {
-      setDoc(doc(db, 'settings', 'store'), next, { merge: true }).catch(() => null);
+      setDoc(doc(db, 'settings', 'store'), next, { merge: true })
+        .catch((err) => setSyncError(`Settings save failed: ${err.message}`));
     }
   };
 
   const updatePrinterStatus = (printerId: string, updates: Partial<PrinterMachine>) => {
     setPrinters(prev => prev.map(p => (p.id === printerId ? { ...p, ...updates } : p)));
     if (db) {
-      updateDoc(doc(db, 'printers', printerId), updates).catch(() => null);
+      updateDoc(doc(db, 'printers', printerId), updates)
+        .catch((err) => setSyncError(`Printer update failed: ${err.message}`));
     }
   };
 
@@ -295,10 +373,16 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       value={{
         products,
         orders,
+        posTransactions,
         enquiries,
         paymentSettings,
         printers,
         firestoreConnected,
+        syncError,
+        firebaseUserEmail,
+        emailVerified,
+        refreshAuth,
+        resendVerification,
         addProduct,
         updateProduct,
         deleteProduct,

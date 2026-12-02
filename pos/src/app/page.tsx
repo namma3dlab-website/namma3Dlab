@@ -31,6 +31,8 @@ export default function POSTerminalPage() {
     cart,
     transactions,
     shift,
+    firestoreConnected,
+    syncError,
     addToCart,
     updateQty,
     clearCart,
@@ -138,8 +140,12 @@ export default function POSTerminalPage() {
               </span>
             )}
           </div>
-          <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>
-            Shift: <strong style={{ color: 'var(--lime)' }}>₹{totalDayRevenue}</strong> &bull; {transactions.length} bills
+          <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>Shift: <strong style={{ color: 'var(--lime)' }}>₹{totalDayRevenue}</strong> &bull; {transactions.length} bills</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: firestoreConnected && !syncError ? '#4ADE80' : '#FBBF24' }} title={syncError || 'Firestore Live'}>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: firestoreConnected && !syncError ? '#4ADE80' : '#FBBF24' }} />
+              {firestoreConnected && !syncError ? 'Live' : 'Offline'}
+            </span>
           </div>
         </div>
 
