@@ -1926,7 +1926,7 @@ function AdminDataProvider({ children }) {
         children: children
     }, void 0, false, {
         fileName: "[project]/admin/src/context/AdminDataContext.tsx",
-        lineNumber: 193,
+        lineNumber: 199,
         columnNumber: 5
     }, this);
 }
@@ -2313,13 +2313,11 @@ const INITIAL_PAYMENT_SETTINGS = {
     razorpay: {
         enabled: true,
         keyId: 'rzp_live_9a8bc7d6e5f4g3',
-        keySecret: '••••••••••••••••••••••••',
         testMode: false
     },
     cashfree: {
         enabled: true,
         appId: 'CF_APP_99182371',
-        secretKey: '••••••••••••••••••••••••',
         testMode: false
     },
     upiDirect: {

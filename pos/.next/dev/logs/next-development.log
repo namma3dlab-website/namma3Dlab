@@ -1,18 +1,3 @@
-{"timestamp":"00:00:01.617","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":"  We detected TypeScript in your project and reconfigured your tsconfig.json file for you."}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":"  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:\n"}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":"  \t- include was updated to add '.next/dev/types/**/*.ts'"}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":"  The following mandatory changes were made to your tsconfig.json:\n"}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":"  \t- jsx was set to react-jsx (next.js uses the React automatic runtime)"}
-{"timestamp":"00:00:01.618","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:01.856","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:01.857","source":"Server","level":"LOG","message":"✓ Generated AGENTS.md for AI agents. Set `agentRules: false` in next.config to disable."}
-{"timestamp":"00:00:39.026","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:01:23.418","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:06:22.382","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:18:18.415","source":"Server","level":"LOG","message":"✓ Compiled in 24ms"}
-{"timestamp":"00:18:53.213","source":"Server","level":"LOG","message":"✓ Compiled in 61ms"}
-{"timestamp":"00:19:51.436","source":"Server","level":"LOG","message":"✓ Compiled in 29ms"}
-{"timestamp":"00:20:26.499","source":"Server","level":"LOG","message":"✓ Compiled in 32ms"}
-{"timestamp":"00:20:44.889","source":"Server","level":"LOG","message":"✓ Compiled in 25ms"}
+{"timestamp":"00:00:02.374","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:03.969","source":"Server","level":"WARN","message":"⚠ Your version of Next.js is affected by a known security vulnerability. This command is continuing after the upgrade reminder.\nReference: https://registry.npmjs.org/-/npm/v1/security/advisories/bulk"}
+{"timestamp":"00:00:28.168","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}

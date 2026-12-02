@@ -1879,7 +1879,11 @@ function AdminDataProvider({ children }) {
                 const saved = localStorage.getItem('n3d_admin_payment_settings');
                 if (saved) {
                     try {
-                        return JSON.parse(saved);
+                        const parsed = JSON.parse(saved);
+                        // Strip any legacy client-stored gateway secrets
+                        if (parsed?.razorpay) delete parsed.razorpay.keySecret;
+                        if (parsed?.cashfree) delete parsed.cashfree.secretKey;
+                        return parsed;
                     } catch (e) {}
                 }
             }
@@ -2031,11 +2035,11 @@ function AdminDataProvider({ children }) {
         children: children
     }, void 0, false, {
         fileName: "[project]/admin/src/context/AdminDataContext.tsx",
-        lineNumber: 193,
+        lineNumber: 199,
         columnNumber: 5
     }, this);
 }
-_s(AdminDataProvider, "kGdgyrsY5xcpe2jHMFlD1S3dgS0=");
+_s(AdminDataProvider, "Nv7L7FmAUkLGtYIXouJyWaJ5xUU=");
 _c = AdminDataProvider;
 function useAdminData() {
     _s1();
@@ -2427,13 +2431,11 @@ const INITIAL_PAYMENT_SETTINGS = {
     razorpay: {
         enabled: true,
         keyId: 'rzp_live_9a8bc7d6e5f4g3',
-        keySecret: '••••••••••••••••••••••••',
         testMode: false
     },
     cashfree: {
         enabled: true,
         appId: 'CF_APP_99182371',
-        secretKey: '••••••••••••••••••••••••',
         testMode: false
     },
     upiDirect: {
