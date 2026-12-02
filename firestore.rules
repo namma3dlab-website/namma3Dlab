@@ -1,0 +1,399 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products/{productId}
+    // Fields:
+    //   - name: string (required, 1..160 chars)
+    //   - category: string (required, 1..60 chars)
+    //   - price: number (required, > 0, <= 10000000)
+    //   - stockQuantity: int (required, >= 0, <= 1000000)
+    //   - inStock: bool (required)
+    //   - id, slug, material, dimensions, leadTime, description,
+    //     colorGradient, iconName, imageUrl, badge: optional strings (bounded)
+    //   - originalPrice, rating: optional numbers (bounded)
+    //   - reviewsCount: optional int (bounded)
+    //   - colors, features: optional lists (size <= 30)
+    //   - specs: optional map (size <= 30)
+    //   - createdAt, updatedAt: optional timestamp or string (<= 64 chars)
+    //
+    // Collection: orders/{orderId}
+    // Fields:
+    //   - customerName: string (required, 1..120 chars)
+    //   - customerPhone: string (required, 10..20 chars)
+    //   - shippingAddress: string (required, 5..500 chars)
+    //   - pincode: string (required, 4..10 chars)
+    //   - items: list (required, 1..50 items)
+    //   - subtotal: number (required, >= 0)
+    //   - deliveryFee: number (required, >= 0)
+    //   - grandTotal: number (required, > 0)
+    //   - paymentMethod: string (required, 'UPI' | 'Card' | 'COD')
+    //   - orderStatus: string (required; 'Pending' on create)
+    //   - paymentStatus: string (required; 'Pending Verification' | 'COD Pending' on create)
+    //   - customerEmail, city, state, notes, upiTransactionId,
+    //     assignedPrinterId: optional strings (bounded)
+    //   - gstAmount, discount: optional numbers (>= 0)
+    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //
+    // Collection: pos_transactions/{txId}
+    // Fields:
+    //   - totalAmount: number (required, > 0)
+    //   - paymentMethod: string (required, 'UPI' | 'CASH')
+    //   - items: list (required, 1..100 items)
+    //   - subtotal, discount, gstAmount: optional numbers (>= 0)
+    //   - customerName, customerPhone, cashierId, cashierName, notes,
+    //     status: optional strings (bounded)
+    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //
+    // Collection: custom_enquiries/{enquiryId}
+    // Fields:
+    //   - customerName: string (required, 1..120 chars)
+    //   - customerPhone: string (required, 10..20 chars)
+    //   - quantity: int (required, 1..10000)
+    //   - status: string (required; 'New Quote' on create)
+    //   - customerEmail, companyName, material, technology, color, infill,
+    //     layerHeight, dimensions, fileName, fileUrl, notes, description:
+    //     optional strings (bounded)
+    //   - estimatedPrice, quotedPrice: optional numbers (>= 0)
+    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //
+    // Collection: printers/{printerId}
+    // Fields:
+    //   - name: string (required, 1..120 chars)
+    //   - status: string (required, 1..60 chars)
+    //   - id, model, technology, currentJob, materialLoaded, notes: optional strings
+    //   - progress, nozzleTemp, bedTemp: optional numbers
+    //   - createdAt (immutable once set), updatedAt: optional timestamp or string
+    //
+    // Collection: settings/{docId}
+    //   - docId == 'store': public read (UPI ID, delivery fee, GST config; no secrets)
+    //   - other docIds: admin-only read/write
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'namma3dlab@gmail.com')
+      );
+    }
+
+    function isStaff() {
+      return isSignedIn() && (
+        isAdmin() ||
+        request.auth.token.role == 'staff'
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (
+        data[field] is number &&
+        data[field] >= minVal &&
+        data[field] <= maxVal
+      );
+    }
+
+    function isValidOptionalTimestampOrString(data, field) {
+      return !(field in data) ||
+             data[field] is timestamp ||
+             isValidString(data[field], 1, 64);
+    }
+
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+             ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidProduct(data) {
+      return hasRequiredFields(['name', 'price', 'stockQuantity', 'inStock', 'category']) &&
+        hasOnlyAllowedFields([
+          'id', 'slug', 'name', 'category', 'price', 'originalPrice',
+          'stockQuantity', 'inStock', 'material', 'dimensions', 'leadTime',
+          'description', 'colorGradient', 'iconName', 'imageUrl', 'colors',
+          'badge', 'rating', 'reviewsCount', 'features', 'specs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 1, 160) &&
+        isValidString(data.category, 1, 60) &&
+        data.price is number && data.price > 0 && data.price <= 10000000 &&
+        data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 1000000 &&
+        data.inStock is bool &&
+        isValidOptionalString(data, 'id', 1, 100) &&
+        isValidOptionalString(data, 'slug', 1, 160) &&
+        isValidOptionalNumber(data, 'originalPrice', 0, 10000000) &&
+        isValidOptionalString(data, 'material', 0, 120) &&
+        isValidOptionalString(data, 'dimensions', 0, 120) &&
+        isValidOptionalString(data, 'leadTime', 0, 120) &&
+        isValidOptionalString(data, 'description', 0, 5000) &&
+        isValidOptionalString(data, 'colorGradient', 0, 200) &&
+        isValidOptionalString(data, 'iconName', 0, 60) &&
+        isValidOptionalString(data, 'imageUrl', 0, 500) &&
+        (!( 'colors' in data ) || (data.colors is list && data.colors.size() <= 30)) &&
+        isValidOptionalString(data, 'badge', 0, 60) &&
+        isValidOptionalNumber(data, 'rating', 0, 5) &&
+        (!( 'reviewsCount' in data ) || (data.reviewsCount is int && data.reviewsCount >= 0 && data.reviewsCount <= 1000000)) &&
+        (!( 'features' in data ) || (data.features is list && data.features.size() <= 30)) &&
+        (!( 'specs' in data ) || (data.specs is map && data.specs.keys().size() <= 30)) &&
+        isValidOptionalTimestampOrString(data, 'createdAt') &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidStaffStockUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQuantity', 'inStock', 'updatedAt']) &&
+        isValidProduct(request.resource.data);
+    }
+
+    function isValidOrderBase(data) {
+      return hasRequiredFields([
+          'customerName', 'customerPhone', 'shippingAddress', 'pincode',
+          'items', 'subtotal', 'deliveryFee', 'grandTotal',
+          'paymentMethod', 'orderStatus', 'paymentStatus'
+        ]) &&
+        hasOnlyAllowedFields([
+          'customerName', 'customerPhone', 'customerEmail', 'shippingAddress',
+          'city', 'state', 'pincode', 'notes', 'items', 'subtotal',
+          'deliveryFee', 'gstAmount', 'discount', 'grandTotal',
+          'paymentMethod', 'upiTransactionId', 'orderStatus', 'paymentStatus',
+          'assignedPrinterId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.customerPhone, 10, 20) &&
+        isValidOptionalString(data, 'customerEmail', 3, 160) &&
+        isValidString(data.shippingAddress, 5, 500) &&
+        isValidOptionalString(data, 'city', 0, 100) &&
+        isValidOptionalString(data, 'state', 0, 100) &&
+        isValidString(data.pincode, 4, 10) &&
+        isValidOptionalString(data, 'notes', 0, 1000) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 10000000 &&
+        data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 100000 &&
+        isValidOptionalNumber(data, 'gstAmount', 0, 10000000) &&
+        isValidOptionalNumber(data, 'discount', 0, 10000000) &&
+        data.grandTotal is number && data.grandTotal > 0 && data.grandTotal <= 10000000 &&
+        data.paymentMethod in ['UPI', 'Card', 'COD'] &&
+        isValidOptionalString(data, 'upiTransactionId', 0, 120) &&
+        isValidOptionalString(data, 'assignedPrinterId', 0, 100) &&
+        isValidOptionalTimestampOrString(data, 'createdAt') &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidOrderCreate(data) {
+      return isValidOrderBase(data) &&
+        data.orderStatus == 'Pending' &&
+        data.paymentStatus in ['Pending Verification', 'COD Pending'];
+    }
+
+    function isValidOrderUpdate(data) {
+      return isValidOrderBase(data) &&
+        isCreatedAtImmutable() &&
+        data.orderStatus in [
+          'Pending', 'Confirmed', 'Slicing', 'Printing',
+          'Post-Processing', 'Ready', 'Shipped', 'Delivered', 'Cancelled'
+        ] &&
+        data.paymentStatus in [
+          'Pending Verification', 'COD Pending', 'Paid', 'Failed', 'Refunded'
+        ];
+    }
+
+    function isValidPosTransaction(data) {
+      return hasRequiredFields(['totalAmount', 'paymentMethod', 'items']) &&
+        hasOnlyAllowedFields([
+          'totalAmount', 'subtotal', 'discount', 'gstAmount', 'paymentMethod',
+          'items', 'customerName', 'customerPhone', 'cashierId', 'cashierName',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 10000000 &&
+        isValidOptionalNumber(data, 'subtotal', 0, 10000000) &&
+        isValidOptionalNumber(data, 'discount', 0, 10000000) &&
+        isValidOptionalNumber(data, 'gstAmount', 0, 10000000) &&
+        data.paymentMethod in ['UPI', 'CASH'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        isValidOptionalString(data, 'customerName', 0, 120) &&
+        isValidOptionalString(data, 'customerPhone', 0, 20) &&
+        isValidOptionalString(data, 'cashierId', 0, 128) &&
+        isValidOptionalString(data, 'cashierName', 0, 120) &&
+        isValidOptionalString(data, 'notes', 0, 500) &&
+        (!( 'status' in data ) || data.status in ['Completed', 'Refunded', 'Voided']) &&
+        isValidOptionalTimestampOrString(data, 'createdAt') &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidCustomEnquiryBase(data) {
+      return hasRequiredFields(['customerName', 'customerPhone', 'quantity', 'status']) &&
+        hasOnlyAllowedFields([
+          'customerName', 'customerPhone', 'customerEmail', 'companyName',
+          'material', 'technology', 'color', 'infill', 'layerHeight',
+          'quantity', 'dimensions', 'fileName', 'fileUrl', 'notes',
+          'description', 'estimatedPrice', 'quotedPrice', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.customerPhone, 10, 20) &&
+        isValidOptionalString(data, 'customerEmail', 3, 160) &&
+        isValidOptionalString(data, 'companyName', 0, 120) &&
+        isValidOptionalString(data, 'material', 0, 100) &&
+        isValidOptionalString(data, 'technology', 0, 60) &&
+        isValidOptionalString(data, 'color', 0, 60) &&
+        isValidOptionalString(data, 'infill', 0, 40) &&
+        isValidOptionalString(data, 'layerHeight', 0, 40) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 10000 &&
+        isValidOptionalString(data, 'dimensions', 0, 120) &&
+        isValidOptionalString(data, 'fileName', 0, 255) &&
+        isValidOptionalString(data, 'fileUrl', 0, 500) &&
+        isValidOptionalString(data, 'notes', 0, 2000) &&
+        isValidOptionalString(data, 'description', 0, 2000) &&
+        isValidOptionalNumber(data, 'estimatedPrice', 0, 10000000) &&
+        isValidOptionalNumber(data, 'quotedPrice', 0, 10000000) &&
+        isValidOptionalTimestampOrString(data, 'createdAt') &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidCustomEnquiryCreate(data) {
+      return isValidCustomEnquiryBase(data) &&
+        data.status == 'New Quote';
+    }
+
+    function isValidCustomEnquiryUpdate(data) {
+      return isValidCustomEnquiryBase(data) &&
+        isCreatedAtImmutable() &&
+        data.status in [
+          'New Quote', 'Reviewing', 'Quoted', 'Approved',
+          'In Production', 'Completed', 'Rejected', 'Archived'
+        ];
+    }
+
+    function isValidPrinter(data) {
+      return hasRequiredFields(['name', 'status']) &&
+        hasOnlyAllowedFields([
+          'id', 'name', 'model', 'technology', 'status', 'currentJob',
+          'progress', 'materialLoaded', 'nozzleTemp', 'bedTemp', 'notes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.status, 1, 60) &&
+        isValidOptionalString(data, 'id', 1, 100) &&
+        isValidOptionalString(data, 'model', 0, 120) &&
+        isValidOptionalString(data, 'technology', 0, 60) &&
+        isValidOptionalString(data, 'currentJob', 0, 200) &&
+        isValidOptionalNumber(data, 'progress', 0, 100) &&
+        isValidOptionalString(data, 'materialLoaded', 0, 100) &&
+        isValidOptionalNumber(data, 'nozzleTemp', 0, 500) &&
+        isValidOptionalNumber(data, 'bedTemp', 0, 250) &&
+        isValidOptionalString(data, 'notes', 0, 1000) &&
+        isValidOptionalTimestampOrString(data, 'createdAt') &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidStoreSettings(data) {
+      return hasOnlyAllowedFields([
+          'upiId', 'upiName', 'deliveryFee', 'freeDeliveryThreshold',
+          'gstRate', 'storePhone', 'storeEmail', 'storeAddress', 'updatedAt'
+        ]) &&
+        isValidOptionalString(data, 'upiId', 0, 120) &&
+        isValidOptionalString(data, 'upiName', 0, 120) &&
+        isValidOptionalNumber(data, 'deliveryFee', 0, 100000) &&
+        isValidOptionalNumber(data, 'freeDeliveryThreshold', 0, 1000000) &&
+        isValidOptionalNumber(data, 'gstRate', 0, 100) &&
+        isValidOptionalString(data, 'storePhone', 0, 20) &&
+        isValidOptionalString(data, 'storeEmail', 0, 160) &&
+        isValidOptionalString(data, 'storeAddress', 0, 500) &&
+        isValidOptionalTimestampOrString(data, 'updatedAt');
+    }
+
+    function isValidSetting(docId, data) {
+      return docId == 'store'
+        ? isValidStoreSettings(data)
+        : (data.keys().size() <= 50 && isValidOptionalTimestampOrString(data, 'updatedAt'));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Catalog Products: public read, admin full write, staff stock updates only
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if (isAdmin() && isValidProduct(request.resource.data) && isCreatedAtImmutable()) ||
+                       (isStaff() && isValidStaffStockUpdate());
+      allow delete: if isAdmin();
+    }
+
+    // 2. Storefront Orders: public create with strict validation, staff/admin read & manage
+    match /orders/{orderId} {
+      allow read: if isStaff();
+      allow create: if isValidOrderCreate(request.resource.data);
+      allow update: if isStaff() && isValidOrderUpdate(request.resource.data);
+      allow delete: if isStaff();
+    }
+
+    // 3. POS Transactions: staff/admin read & create, admin-only update & delete
+    match /pos_transactions/{txId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isValidPosTransaction(request.resource.data);
+      allow update: if isAdmin() && isValidPosTransaction(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if isAdmin();
+    }
+
+    // 4. Custom 3D Print Enquiries: public create with strict validation, admin-only read/update/delete
+    match /custom_enquiries/{enquiryId} {
+      allow read: if isAdmin();
+      allow create: if isValidCustomEnquiryCreate(request.resource.data);
+      allow update: if isAdmin() && isValidCustomEnquiryUpdate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 5. Printers: admin-only read & write
+    match /printers/{printerId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidPrinter(request.resource.data);
+      allow update: if isAdmin() && isValidPrinter(request.resource.data) && isCreatedAtImmutable();
+      allow delete: if isAdmin();
+    }
+
+    // 6. Store & App Settings: public read for 'store' config only, admin-only otherwise
+    match /settings/{docId} {
+      allow read: if docId == 'store' || isAdmin();
+      allow create, update: if isAdmin() && isValidSetting(docId, request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 7. Default Deny-All Fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

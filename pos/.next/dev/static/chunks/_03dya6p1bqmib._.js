@@ -1728,7 +1728,7 @@ function POSProvider({ children }) {
         children: children
     }, void 0, false, {
         fileName: "[project]/pos/src/context/POSContext.tsx",
-        lineNumber: 195,
+        lineNumber: 197,
         columnNumber: 5
     }, this);
 }

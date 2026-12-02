@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useCart } from '@/context/CartContext';
 import {
   ShieldCheck,
@@ -38,7 +40,7 @@ export default function CheckoutPage() {
   const deliveryCharge = isFreeDelivery ? 0 : 50;
   const grandTotal = subtotal + deliveryCharge;
 
-  const handleSubmitOrder = (e: React.FormEvent) => {
+  const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!customerName.trim() || !customerPhone.trim() || !address.trim() || !pincode.trim()) {
@@ -58,6 +60,39 @@ export default function CheckoutPage() {
       month: 'short',
       year: 'numeric'
     });
+
+    if (db) {
+      const methodMap: Record<'upi' | 'card' | 'cod', 'UPI' | 'Card' | 'COD'> = {
+        upi: 'UPI',
+        card: 'Card',
+        cod: 'COD',
+      };
+      await setDoc(doc(db, 'orders', orderId), {
+        id: orderId,
+        date: orderDate,
+        customerName: customerName.trim().slice(0, 120),
+        customerPhone: customerPhone.trim().slice(0, 20),
+        customerEmail: customerEmail.trim().slice(0, 254),
+        shippingAddress: address.trim().slice(0, 500),
+        city: city.trim().slice(0, 80) || 'Bangalore',
+        pincode: pincode.trim().slice(0, 10),
+        notes: notes.trim().slice(0, 500),
+        items: cart.map(item => ({
+          id: item.id,
+          name: item.name,
+          variant: item.variant || '',
+          price: item.price,
+          qty: item.qty,
+        })),
+        subtotal,
+        deliveryFee: deliveryCharge,
+        grandTotal,
+        paymentMethod: methodMap[paymentOption],
+        paymentStatus: paymentOption === 'cod' ? 'COD Pending' : 'Pending Verification',
+        orderStatus: 'Pending',
+        createdAt: new Date().toISOString(),
+      }).catch(() => null);
+    }
 
     // Direct Order Confirmation & Instant Invoice Generation
     setConfirmedOrderId(orderId);

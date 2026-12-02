@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { collection, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import {
   POSProduct,
   POSCartItem,
@@ -73,6 +75,44 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
     }
     return DEFAULT_SHIFT;
   });
+
+  // Subscribe to Firestore products so Admin price/item updates sync live to POS
+  useEffect(() => {
+    if (!db) return;
+    const unsub = onSnapshot(
+      collection(db, 'products'),
+      (snap) => {
+        if (snap.empty) return;
+        const mapped: POSProduct[] = snap.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            const rawCat = String(data.category || 'decor');
+            const catMap: Record<string, POSProduct['category']> = {
+              accessories: 'edc',
+              gifts: 'edc',
+              lighting: 'decor',
+              decor: 'decor',
+              sacred: 'sacred',
+              edc: 'edc',
+              tech: 'tech',
+            };
+            return {
+              id: d.id,
+              name: String(data.name || 'Item'),
+              price: Number(data.price || 0),
+              category: catMap[rawCat] || 'decor',
+              color: String(data.colorGradient || 'linear-gradient(135deg, #0F172A, #334155)'),
+              imageUrl: typeof data.imageUrl === 'string' ? data.imageUrl : undefined,
+              stockQty: Number(data.stockQuantity ?? 10),
+            };
+          })
+          .filter((p) => p.price > 0);
+        if (mapped.length > 0) setProducts(mapped);
+      },
+      () => null
+    );
+    return () => unsub();
+  }, []);
 
   // LocalStorage sync
   useEffect(() => {
@@ -166,16 +206,36 @@ export function POSProvider({ children }: { children: React.ReactNode }) {
       stallName: shift.stallName
     };
 
-    // Deduct stock for sold items
+    // Deduct stock for sold items (local + Firestore)
+    const soldUpdates: Array<{ id: string; nextQty: number }> = [];
     setProducts(prev =>
       prev.map(p => {
         const soldInCart = cart.find(ci => ci.id === p.id);
         if (soldInCart) {
-          return { ...p, stockQty: Math.max(0, p.stockQty - soldInCart.qty) };
+          const nextQty = Math.max(0, p.stockQty - soldInCart.qty);
+          soldUpdates.push({ id: p.id, nextQty });
+          return { ...p, stockQty: nextQty };
         }
         return p;
       })
     );
+
+    if (db) {
+      const firestore = db;
+      const txDocId = `pos-${Date.now()}-${id}`;
+      setDoc(doc(firestore, 'pos_transactions', txDocId), {
+        ...newTx,
+        createdAt: new Date().toISOString(),
+      }).catch(() => null);
+
+      soldUpdates.forEach(({ id: prodId, nextQty }) => {
+        updateDoc(doc(firestore, 'products', prodId), {
+          stockQuantity: nextQty,
+          inStock: nextQty > 0,
+          updatedAt: new Date().toISOString(),
+        }).catch(() => null);
+      });
+    }
 
     setTransactions(prev => [newTx, ...prev]);
     clearCart();

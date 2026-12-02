@@ -2,6 +2,17 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  getDocs,
+  writeBatch,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import {
   AdminProduct,
   AdminOrder,
   CustomEnquiry,
@@ -20,6 +31,7 @@ interface AdminDataContextType {
   enquiries: CustomEnquiry[];
   paymentSettings: PaymentGatewaySettings;
   printers: PrinterMachine[];
+  firestoreConnected: boolean;
   addProduct: (product: Omit<AdminProduct, 'id' | 'salesCount'>) => void;
   updateProduct: (id: string, updates: Partial<AdminProduct>) => void;
   deleteProduct: (id: string) => void;
@@ -33,11 +45,13 @@ interface AdminDataContextType {
 const AdminDataContext = createContext<AdminDataContextType | undefined>(undefined);
 
 export function AdminDataProvider({ children }: { children: React.ReactNode }) {
+  const [firestoreConnected, setFirestoreConnected] = useState(false);
+
   const [products, setProducts] = useState<AdminProduct[]>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_products');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { /* fallback */ }
+        try { return JSON.parse(saved); } catch { /* fallback */ }
       }
     }
     return INITIAL_PRODUCTS;
@@ -47,7 +61,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_orders');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { /* fallback */ }
+        try { return JSON.parse(saved); } catch { /* fallback */ }
       }
     }
     return INITIAL_ORDERS;
@@ -57,7 +71,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_enquiries');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { /* fallback */ }
+        try { return JSON.parse(saved); } catch { /* fallback */ }
       }
     }
     return INITIAL_ENQUIRIES;
@@ -69,11 +83,10 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          // Strip any legacy client-stored gateway secrets
           if (parsed?.razorpay) delete parsed.razorpay.keySecret;
           if (parsed?.cashfree) delete parsed.cashfree.secretKey;
           return parsed;
-        } catch (e) { /* fallback */ }
+        } catch { /* fallback */ }
       }
     }
     return INITIAL_PAYMENT_SETTINGS;
@@ -83,65 +96,142 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('n3d_admin_printers');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { /* fallback */ }
+        try { return JSON.parse(saved); } catch { /* fallback */ }
       }
     }
     return INITIAL_PRINTERS;
   });
 
-  // Save to localStorage whenever states change
+  // Subscribe to Firestore collections in real time when configured
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('n3d_admin_products', JSON.stringify(products));
-    }
+    if (!db) return;
+    const firestore = db;
+
+    // Seed initial products/printers/settings if Firestore products collection is empty
+    getDocs(collection(firestore, 'products'))
+      .then(async (snap) => {
+        setFirestoreConnected(true);
+        if (snap.empty) {
+          const batch = writeBatch(firestore);
+          INITIAL_PRODUCTS.forEach((p) => {
+            batch.set(doc(firestore, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
+          });
+          INITIAL_PRINTERS.forEach((pr) => {
+            batch.set(doc(firestore, 'printers', pr.id), pr);
+          });
+          batch.set(doc(firestore, 'settings', 'store'), INITIAL_PAYMENT_SETTINGS);
+          await batch.commit().catch(() => null);
+        }
+      })
+      .catch(() => setFirestoreConnected(false));
+
+    const unsubProducts = onSnapshot(
+      collection(firestore, 'products'),
+      (snap) => {
+        setFirestoreConnected(true);
+        if (!snap.empty) {
+          setProducts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminProduct, 'id'>) })));
+        }
+      },
+      () => setFirestoreConnected(false)
+    );
+
+    const unsubOrders = onSnapshot(
+      collection(firestore, 'orders'),
+      (snap) => {
+        if (!snap.empty) {
+          setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminOrder, 'id'>) })));
+        }
+      },
+      () => null
+    );
+
+    const unsubEnquiries = onSnapshot(
+      collection(firestore, 'custom_enquiries'),
+      (snap) => {
+        if (!snap.empty) {
+          setEnquiries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomEnquiry, 'id'>) })));
+        }
+      },
+      () => null
+    );
+
+    const unsubPrinters = onSnapshot(
+      collection(firestore, 'printers'),
+      (snap) => {
+        if (!snap.empty) {
+          setPrinters(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PrinterMachine, 'id'>) })));
+        }
+      },
+      () => null
+    );
+
+    const unsubSettings = onSnapshot(
+      doc(firestore, 'settings', 'store'),
+      (snap) => {
+        if (snap.exists()) {
+          setPaymentSettings(snap.data() as PaymentGatewaySettings);
+        }
+      },
+      () => null
+    );
+
+    return () => {
+      unsubProducts();
+      unsubOrders();
+      unsubEnquiries();
+      unsubPrinters();
+      unsubSettings();
+    };
+  }, []);
+
+  // LocalStorage cache sync
+  useEffect(() => {
+    if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_products', JSON.stringify(products));
   }, [products]);
-
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('n3d_admin_orders', JSON.stringify(orders));
-    }
+    if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_orders', JSON.stringify(orders));
   }, [orders]);
-
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('n3d_admin_enquiries', JSON.stringify(enquiries));
-    }
+    if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_enquiries', JSON.stringify(enquiries));
   }, [enquiries]);
-
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('n3d_admin_payment_settings', JSON.stringify(paymentSettings));
-    }
+    if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_payment_settings', JSON.stringify(paymentSettings));
   }, [paymentSettings]);
-
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('n3d_admin_printers', JSON.stringify(printers));
-    }
+    if (typeof window !== 'undefined') localStorage.setItem('n3d_admin_printers', JSON.stringify(printers));
   }, [printers]);
 
   const addProduct = (newProd: Omit<AdminProduct, 'id' | 'salesCount'>) => {
-    const id = `prod-custom-${Date.now()}`;
-    const product: AdminProduct = {
-      ...newProd,
-      id,
-      salesCount: 0
-    };
+    const id = `prod-${Date.now()}`;
+    const product: AdminProduct = { ...newProd, id, salesCount: 0 };
     setProducts(prev => [product, ...prev]);
+    if (db) {
+      setDoc(doc(db, 'products', id), { ...product, updatedAt: new Date().toISOString() }).catch(() => null);
+    }
   };
 
   const updateProduct = (id: string, updates: Partial<AdminProduct>) => {
     setProducts(prev => prev.map(p => (p.id === id ? { ...p, ...updates } : p)));
+    if (db) {
+      updateDoc(doc(db, 'products', id), { ...updates, updatedAt: new Date().toISOString() }).catch(() => null);
+    }
   };
 
   const deleteProduct = (id: string) => {
     setProducts(prev => prev.filter(p => p.id !== id));
+    if (db) {
+      deleteDoc(doc(db, 'products', id)).catch(() => null);
+    }
   };
 
   const toggleProductStock = (id: string) => {
-    setProducts(prev =>
-      prev.map(p => (p.id === id ? { ...p, inStock: !p.inStock } : p))
-    );
+    const current = products.find(p => p.id === id);
+    const nextInStock = current ? !current.inStock : true;
+    setProducts(prev => prev.map(p => (p.id === id ? { ...p, inStock: nextInStock } : p)));
+    if (db) {
+      updateDoc(doc(db, 'products', id), { inStock: nextInStock, updatedAt: new Date().toISOString() }).catch(() => null);
+    }
   };
 
   const updateOrderStatus = (
@@ -150,17 +240,17 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     printAssignedTo?: string
   ) => {
     setOrders(prev =>
-      prev.map(o => {
-        if (o.id === orderId) {
-          return {
-            ...o,
-            orderStatus: status,
-            ...(printAssignedTo ? { printAssignedTo } : {})
-          };
-        }
-        return o;
-      })
+      prev.map(o =>
+        o.id === orderId ? { ...o, orderStatus: status, ...(printAssignedTo ? { printAssignedTo } : {}) } : o
+      )
     );
+    if (db) {
+      updateDoc(doc(db, 'orders', orderId), {
+        orderStatus: status,
+        ...(printAssignedTo ? { printAssignedTo } : {}),
+        updatedAt: new Date().toISOString(),
+      }).catch(() => null);
+    }
   };
 
   const updateEnquiryStatus = (
@@ -169,30 +259,32 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     quotedPrice?: number
   ) => {
     setEnquiries(prev =>
-      prev.map(e => {
-        if (e.id === enquiryId) {
-          return {
-            ...e,
-            status,
-            ...(quotedPrice !== undefined ? { quotedPrice } : {})
-          };
-        }
-        return e;
-      })
+      prev.map(e =>
+        e.id === enquiryId ? { ...e, status, ...(quotedPrice !== undefined ? { quotedPrice } : {}) } : e
+      )
     );
+    if (db) {
+      updateDoc(doc(db, 'custom_enquiries', enquiryId), {
+        status,
+        ...(quotedPrice !== undefined ? { quotedPrice } : {}),
+        updatedAt: new Date().toISOString(),
+      }).catch(() => null);
+    }
   };
 
   const updatePaymentSettings = (updates: Partial<PaymentGatewaySettings>) => {
-    setPaymentSettings(prev => ({
-      ...prev,
-      ...updates
-    }));
+    const next = { ...paymentSettings, ...updates };
+    setPaymentSettings(next);
+    if (db) {
+      setDoc(doc(db, 'settings', 'store'), next, { merge: true }).catch(() => null);
+    }
   };
 
   const updatePrinterStatus = (printerId: string, updates: Partial<PrinterMachine>) => {
-    setPrinters(prev =>
-      prev.map(p => (p.id === printerId ? { ...p, ...updates } : p))
-    );
+    setPrinters(prev => prev.map(p => (p.id === printerId ? { ...p, ...updates } : p)));
+    if (db) {
+      updateDoc(doc(db, 'printers', printerId), updates).catch(() => null);
+    }
   };
 
   return (
@@ -203,6 +295,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
         enquiries,
         paymentSettings,
         printers,
+        firestoreConnected,
         addProduct,
         updateProduct,
         deleteProduct,

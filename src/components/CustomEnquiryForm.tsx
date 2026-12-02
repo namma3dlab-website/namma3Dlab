@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import {
   Sparkles,
   MessageCircle,
@@ -121,6 +123,24 @@ I would like to discuss my requirements and finalize quotation details!`;
 
       if (!res.ok && !data.success) {
         throw new Error(data.error || 'Failed to submit enquiry. Please try again.');
+      }
+
+      if (db) {
+        const enqId = `ENQ-${Date.now()}`;
+        await setDoc(doc(db, 'custom_enquiries', enqId), {
+          id: enqId,
+          date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+          customerName: payload.name,
+          customerPhone: payload.phone,
+          customerEmail: payload.email,
+          productReference: payload.productReference,
+          materialRequested: payload.variants,
+          quantity: payload.quantity,
+          projectDetails: payload.instructions,
+          status: 'New Quote',
+          googleSheetsSynced: Boolean(data.googleSheetsSynced),
+          createdAt: new Date().toISOString(),
+        }).catch(() => null);
       }
 
       setGoogleSheetsLogged(Boolean(data.googleSheetsSynced));

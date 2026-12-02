@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CATALOG_PRODUCTS, Product } from '@/lib/data';
 import { ShoppingBag, Sparkles, Feather, Sun, Lamp, Key, Headphones, Moon, Grid, Plus, Check, Search, Star, SlidersHorizontal } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useFirestoreProducts } from '@/lib/useFirestoreProducts';
 
 interface ShopSectionProps {
   onAddToCart?: (item: { id: string; slug?: string; name: string; price: number; meta?: string; variant?: string; imageGradient?: string; iconName?: string; qty?: number }) => void;
@@ -15,6 +16,7 @@ export function ShopSection({ onAddToCart, onBuyNow }: ShopSectionProps) {
   const cartContext = useCart();
   const handleAdd = onAddToCart || cartContext.addToCart;
   const handleBuy = onBuyNow || cartContext.buyNow;
+  const liveProducts = useFirestoreProducts();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,7 +25,7 @@ export function ShopSection({ onAddToCart, onBuyNow }: ShopSectionProps) {
   const [addedNotice, setAddedNotice] = useState<string | null>(null);
 
   // Filter and sort products
-  const filteredProducts = CATALOG_PRODUCTS.filter(product => {
+  const filteredProducts = liveProducts.filter(product => {
     const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
