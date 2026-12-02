@@ -1,10 +1,6 @@
 {
   "app": {
-    "[project]/admin/src/app/custom-enquiries/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
-      "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2"
-    ],
-    "[project]/admin/src/app/orders/page": [
+    "[project]/admin/src/app/login/page": [
       "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2"
     ],
